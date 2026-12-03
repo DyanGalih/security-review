@@ -48,7 +48,8 @@ target/
 build/
 
 # Go
-bin/
+/bin/*
+!/bin/security-review.js
 pkg/
 *.exe
 

@@ -47,6 +47,17 @@ Run the smoke tests:
 4. Run `./scripts/test-install.sh` to verify.
 5. Submit a PR with a clear description of what changed and why.
 
+### Building and Packing
+
+The CLI entry `bin/security-review.js` is committed and only calls `runCli` from the compiled `dist/cli/index.js`. `dist/` is not committed.
+
+```bash
+npm run build   # compile cli/ and core/ to dist/
+npm pack        # the prepack script runs the build first
+```
+
+`test/packed-cli.test.ts` packs the repository and runs the packed command, so a tarball that cannot run fails `npm test`.
+
 ## Release Process
 
 See the Release Checklist in the README for version bump procedures.
