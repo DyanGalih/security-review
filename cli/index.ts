@@ -59,6 +59,11 @@ export async function runCli(args: string[]): Promise<void> {
   // --fail-on value or any other option's value) must not end the run with exit 0 and no gate.
   const gated = args.some((arg) => arg === '--fail-on' || arg.startsWith('--fail-on='));
   const globalArgs = gated ? [] : args;
+  // Only report has a gate; elsewhere the flag would be ignored and the run would pass ungated.
+  if (gated && args[0] !== 'report') {
+    console.error('[report error]: --fail-on applies only to the report command');
+    process.exit(1);
+  }
   if (args.length === 0 || globalArgs.includes('-h') || globalArgs.includes('--help') || args[0] === 'help') {
     printHelp();
     return;

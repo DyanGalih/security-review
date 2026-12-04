@@ -205,6 +205,18 @@ describe('CLI findings loading contract', () => {
       expect(fs.existsSync(out())).toBe(false);
     });
 
+    it('rejects --fail-on on any command other than report, before help or version', async () => {
+      const stdout: string[] = [];
+      vi.mocked(console.log).mockImplementation((...args: unknown[]) => {
+        stdout.push(args.map(String).join(' '));
+      });
+      for (const args of [['help', '--fail-on', 'high'], ['version', '--fail-on=high'], ['validate', '--fail-on', 'high']]) {
+        await expect(runCli(args), args.join(' ')).rejects.toThrow('process.exit(1)');
+      }
+      expect(stderr.filter((line) => line.includes('--fail-on applies only to the report command'))).toHaveLength(3);
+      expect(stdout).toEqual([]);
+    });
+
     it('still prints help for report --help', async () => {
       await runCli(['report', '--help']);
       expect(vi.mocked(console.log).mock.calls.flat().join(' ')).toContain('Security Review CLI & Agent Toolkit');
