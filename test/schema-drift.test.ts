@@ -235,6 +235,7 @@ describe('report schema drift', () => {
       'Sweeps stay inside the scope',
       '--no-install',
       'before the package name',
+      'unscoped package name',
       'hasBin',
       'more than one invocation',
       'writes it',
