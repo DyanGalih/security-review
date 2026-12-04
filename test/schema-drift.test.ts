@@ -248,8 +248,24 @@ describe('report schema drift', () => {
       'writes it',
       'reads it',
       'Coverage Ledger',
+      'and the create forms below',
+      'npm init',
+      'npm create',
+      'yarn create',
+      'pnpm create',
+      'bun create',
+      '@scope/create-',
+      '.bun-create/',
+      'alone does not leave devDependencies out',
     ]);
-    expectPhrases('security-audit.md', '### A03:2025 - Software Supply Chain Failures', ['Family Sweep']);
+    expectPhrases('security-audit.md', '### A03:2025 - Software Supply Chain Failures', [
+      'Family Sweep',
+      'npm init',
+      'npm create',
+      'pnpm create',
+      'yarn create',
+      'bun create',
+    ]);
 
     expectPhrases('security-verify.md', '### Execution Sandbox', [
       'no external network',

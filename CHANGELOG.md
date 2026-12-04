@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Package-runner check covers create forms** (change `runner-check-followups`):
+  - The once-per-audit package-runner check also finds `npm init <initializer>`, `npm create`, `pnpm create`, `yarn create`, and `bun create`. Each initializer maps to the package it runs as npm and pnpm map it (`foo` to `create-foo`, `@scope` to `@scope/create`, `@scope/foo` to `@scope/create-foo`, versions kept). `npm init` and `npm create` are judged as `npm exec` of that package, and `pnpm create` and `yarn create` as fetched runs of it. An `npm init` or `npm create` with no initializer fetches nothing and is not recorded. Each invocation gets one coverage entry.
+  - `bun create` is judged by where its template comes from. A `.bun-create/<template>` directory committed where the command runs, an absolute path inside the repository, `react`, and `next` are `not_applicable`. `elysia`, `elysia-buchta`, and `stric` are fetched from `@bun-examples`. A GitHub form, a scoped name, or a path outside the repository is `needs_follow_up`. Any other name is judged as `bunx create-<template>`.
+  - The devDependency omission rule now depends on the package manager. For an install run by Yarn 2 or later, `NODE_ENV=production` alone no longer counts as leaving devDependencies out. Bun's own signals now count: `bun install --production`, `--omit dev`, and `install.production` in a committed `bunfig.toml`. Every other omission signal still counts.
+  - Prompt text only: no findings-schema or CLI change. Re-run `security-review init` to refresh installed prompts.
 - **Family sweeps in full audits** (change `discovery-sweeps`):
   - `sr-audit` gains a Family Sweep section: after each filed finding, the agent checks the rest of its family (other callers of the same sink or helper, the same entry through other routes, methods, versions, aliases, and batch or admin paths, and the same kind of sink elsewhere) and maps which component writes and which reads each shared field that crosses a trust boundary.
   - Each family is swept at most once per audit, and findings a sweep files never start another sweep; families left unswept are listed as coverage caveats. Sweeps stay inside the audit's resolved scope: a file, directory, or diff audit sweeps only that scope and says so in its coverage caveats.
