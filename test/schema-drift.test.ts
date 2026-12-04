@@ -214,6 +214,8 @@ describe('report schema drift', () => {
     expectPhrases('security-audit.md', '## Family Sweep', [
       '`npx`',
       'pnpm dlx',
+      'npm exec',
+      'bun x',
       'yarn dlx',
       'pnx',
       'pnpx',
