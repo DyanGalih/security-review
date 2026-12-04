@@ -77,7 +77,7 @@ These fields describe the security categories present in the document. They enab
 
 ## Finding-Level Fields
 
-Each entry of the `findings` array in findings JSON (the input to `security-review report`, `tasks`, and `sdd propose`) carries these camelCase fields. A finding with none of `confidence`, `confidenceRationale`, `counterevidence`, and `severityChangeConditions` is a *legacy* finding: it still renders, with each absent field shown as `not recorded`. A finding with any of them must satisfy every rule below.
+Each entry of the `findings` array in findings JSON (the input to `security-review report`, `tasks`, and `sdd propose`) carries these camelCase fields. A finding with none of `confidence`, `confidenceRationale`, `counterevidence`, and `severityChangeConditions` is a *legacy* finding: it still renders, with each absent field shown as `not recorded`, including the `fixVerification` of a legacy finding that has `proposedFix`. A finding with any of them must satisfy every rule below.
 
 | Field | Type | Values / Range | Description | Required |
 |---|---|---|---|---|
@@ -97,12 +97,38 @@ Each entry of the `findings` array in findings JSON (the input to `security-revi
 | `impact` | string | Markdown | Demonstrated consequence. | No |
 | `remediation` | string | Markdown | How to fix it. | No |
 | `proposedFix` | string | Code | Suggested patch, rendered in a fence. | No |
+| `fixVerification` | object | `{ invariant, gates }` | What was checked before the fix was proposed, or why it was withheld. See Fix verification gates. | With `proposedFix`, unless legacy |
 | `verificationStatus` | string (enum) | `CONFIRMED`, `FALSE_POSITIVE`, `MITIGATED`, `ACCEPTED_RISK`, `FIX_SUGGESTION` | Result of `/sr-verify` re-verification. | No |
 | `confidence` | string (enum) | `high`, `medium`, `low` | `high`: executed reproduction only; `medium`: complete source trace or strong static evidence not executed; `low`: plausible with a material gap. | Yes unless legacy |
 | `confidenceRationale` | string | Free text | The specific gap. | When confidence is not `high` |
 | `counterevidence` | string | Markdown | The strongest case against the finding, or what was checked and found absent. | Yes unless legacy |
 | `severityChangeConditions` | string | Free text | The one piece of evidence that would raise or lower the severity. | Yes unless legacy |
 | `poc` | object | `{ type, code, reproductionSteps[], expectedVulnerable, expectedRemediated }` | Non-destructive proof of concept. | No |
+
+### Fix verification gates
+
+`fixVerification` holds `invariant` (one sentence: the security property the fix enforces) and `gates`, with exactly one entry per gate below. Reports render the gates in this order.
+
+| Gate | Passing means |
+|---|---|
+| `applicability` | The patch applies to the code as reviewed. |
+| `securityClosure` | The input no longer crosses the boundary the finding names. |
+| `bypassReview` | Another input class and the sibling call sites of the changed control were checked. |
+| `preservedBehavior` | Legitimate callers keep the behaviour they rely on. |
+| `repositoryChecks` | The repository's tests, type checks, and linters pass with the patch. |
+
+### Fix verification statuses
+
+Each gate is `{ status, note }`. `note` is always required; for `executed` it names the check that was run and its result.
+
+| Status | Meaning |
+|---|---|
+| `executed` | The check was run. Only `/sr-verify` records it, and only for a check run inside its Execution Sandbox. The loader accepts it only when `review_type` is `verify`, or `export` (which copies records unchanged). |
+| `reasoned` | Established from source without running anything. |
+| `failed` | The fix does not hold. A finding with a failed gate must not carry `proposedFix`: the fix is withheld. |
+| `not_done` | Not assessed; the note names the gap. |
+
+A proposed fix (a `proposedFix` with at least one non-whitespace character) on a non-legacy finding requires `fixVerification`. Whenever a finding with a proposed fix carries `fixVerification`, legacy or not, `applicability` and `securityClosure` must each be `executed` or `reasoned`. `fixVerification` without `proposedFix` records a withheld fix.
 
 ## Coverage Entry Fields
 

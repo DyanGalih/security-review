@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { FindingItem, FindingSeverity } from './types.js';
-import { generateTasksMarkdown, computeReportStats, escapeBlockStarters, inline, fenceFor } from './generator.js';
+import { generateTasksMarkdown, computeReportStats, escapeBlockStarters, inline, fenceFor, renderFixVerification } from './generator.js';
+import { hasProposedFix } from './findings.js';
 import { detectSDDEnvironment, SDDFramework } from './detector.js';
 
 export interface SddProposeOptions {
@@ -82,10 +83,12 @@ export function buildOpenSpecProposal(findings: FindingItem[], changeName: strin
     designMd += `### ${inline(f.id)} — ${inline(f.title)}\n`;
     if (f.file) designMd += `- **Affected File:** \`${inline(f.file)}\`\n`;
     if (f.remediation) designMd += `- **Remediation Strategy:** ${escapeBlockStarters(f.remediation)}\n`;
-    if (f.proposedFix) {
-      const fixFence = fenceFor(f.proposedFix);
-      designMd += `- **Proposed Code Patch:**\n${fixFence}\n${f.proposedFix}\n${fixFence}\n`;
+    if (hasProposedFix(f)) {
+      const fix = f.proposedFix ?? '';
+      const fixFence = fenceFor(fix);
+      designMd += `- **Proposed Code Patch:**\n${fixFence}\n${fix}\n${fixFence}\n`;
     }
+    designMd += renderFixVerification(f, '- **Fix Verification:**');
     designMd += `\n`;
   });
 

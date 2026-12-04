@@ -7,6 +7,14 @@
   - `--fail-on=<severity>` is accepted. `--fail-on` requires `--input`. An unknown or missing value, a missing `--input`, or a repeated `--fail-on` exits `1` before anything is written; there is no default threshold. In a gated run, `-h`, `-v`, `--help`, and `--version` are never treated as global flags.
   - With the flag, one stderr line states the result, the open `needs_follow_up` coverage count, and incomplete coverage.
   - New exit code `2`, returned only with `--fail-on`. Without the flag, behaviour and exit codes are unchanged. See the Exit codes section of `docs/cli-reference.md`.
+- **Verified or withheld proposed fixes** (change `fix-verification`):
+  - **Behaviour change (validation):** a non-legacy finding with a proposed fix and no `fixVerification` now fails validation in `report`, `tasks`, and `sdd propose`. Legacy findings still load; their fix verification renders as `not recorded` with one warning.
+  - Findings JSON accepts `fixVerification`: the invariant the fix enforces and a status with a note for five ordered gates (`applicability`, `securityClosure`, `bypassReview`, `preservedBehavior`, `repositoryChecks`).
+  - A finding with a `failed` gate must not carry `proposedFix`; the fix is withheld and the failed gate is shown.
+  - Every gate needs a note. A gate may be `executed` only in a report whose `review_type` is `verify` (or `export`, which copies records unchanged).
+  - Reports and the `sdd propose` design render a `Fix Verification` block. A whitespace-only `proposedFix` is no longer rendered as an empty patch.
+  - `sr-audit`, `sr-staged`, `sr-branch`, and `sr-verify` gained a Fix Verification section; only `sr-verify` may record a gate as `executed`, and only inside its sandbox. `sr-export` copies a patch only together with its record.
+  - Re-run `security-review init` to refresh installed prompts.
 
 - **Working packed CLI** (change `bd-02-working-cli`):
   - Committed the thin entry `bin/security-review.js`; it only calls `runCli` from the compiled output.

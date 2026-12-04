@@ -92,6 +92,35 @@ Unless all six elements are named, none of these is a finding:
 
 Put a **hardening note** in the evidence of a `not_applicable` coverage entry for that surface and risk area instead of filing it.
 
+## Fix Verification
+
+A code patch is a claim that the weakness is closed. Before you emit `proposedFix`, state in one sentence the security invariant the fix enforces and record it as `fixVerification.invariant`. If you cannot state the invariant, do not emit `proposedFix`; describe the remediation in prose.
+
+Then record each gate in `fixVerification.gates`, in this order. A later gate never compensates for an earlier one.
+
+1. `applicability`: the patch applies to the code as reviewed, at the file and lines the finding names.
+2. `securityClosure`: the path from the accepted input to the crossed boundary no longer reaches it.
+3. `bypassReview`: you tried another input class (a different encoding, type, verb, or principal) and checked the sibling call sites of the changed control, and none still reaches the boundary.
+4. `preservedBehavior`: legitimate callers of the changed code keep the behaviour they rely on.
+5. `repositoryChecks`: the repository's own tests, type checks, and linters pass with the patch applied.
+
+Each gate has a `status` and a `note`, and the note is always required. For `executed`, the note names the check you ran and its result.
+
+- `executed`: you ran the check.
+- `reasoned`: you established it from source without running anything; the note gives the reasoning.
+- `failed`: the check shows the fix does not hold; the note names what still gets through.
+- `not_done`: you could not assess it; the note names the gap and the check to run.
+
+Propose a fix only when `applicability` and `securityClosure` are each `executed` or `reasoned`. When either is `not_done`, do not emit `proposedFix`.
+
+A fix that fails any gate is withheld: omit `proposedFix`, keep the remediation in prose, and record that gate as `failed` with a note (for `bypassReview`, name the input class or call site). Keep `fixVerification` on the finding so the reader sees why no patch is offered.
+
+A code patch anywhere in a directly written Markdown report, including under a remediation heading, is a proposed fix. Write a `Fix Verification` block directly after it (the invariant, then one line per gate with its status and note), or withhold the patch.
+
+Recording a gate as `executed` without running it is a reporting-honesty violation.
+
+This review does not run target code, so never record a gate as `executed`. Record a gate you reasoned through as `reasoned`, with the reasoning in its note, and a gate you could not assess as `not_done`, with the gap in its note. Record `repositoryChecks` as `not_done` with a note naming the checks to run; `/sr-verify` can run them.
+
 ## Coverage Ledger
 
 Findings say what you found. Coverage says what you looked at and how each surface closed, so a clean area is distinguishable from an unvisited one. Record one entry per surface and risk area you assessed; when one pair has several outcomes, keep the strongest (`reported`, `needs_follow_up`, `ruled_out`, `no_issue_found`, `not_applicable`) and merge the other notes into its evidence:

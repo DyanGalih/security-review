@@ -206,8 +206,12 @@ Redact secrets and sensitive records. Include only the minimum code required to 
 
 **Proposed Fix**:
 ```[language]
-[Snippet of secure implementation]
+[Patch copied unchanged from the source finding]
 ```
+
+**Fix Verification**: [The source finding's invariant and each gate's status and note, copied unchanged]
+
+[This export synthesizes existing findings and verifies nothing. Copy a source finding's patch only together with its fix-verification record, both unchanged. When the source finding has a patch and no record, omit the patch, keep the remediation in prose, and write that the fix verification is not recorded. The export must never write a patch of its own and must never record or change a gate status.]
 
 ---
 

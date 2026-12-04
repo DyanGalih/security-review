@@ -1,4 +1,4 @@
-import type { CONFIDENCE_LEVELS, COVERAGE_OUTCOMES, REVIEW_TYPES, VERIFICATION_STATUSES } from './schema.js';
+import type { CONFIDENCE_LEVELS, COVERAGE_OUTCOMES, FIX_GATES, FIX_GATE_STATUSES, REVIEW_TYPES, VERIFICATION_STATUSES } from './schema.js';
 
 export type FileSensitivity = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
 
@@ -77,6 +77,22 @@ export interface FindingPoc {
   expectedRemediated?: string;
 }
 
+export type FixGate = (typeof FIX_GATES)[number];
+export type FixGateStatus = (typeof FIX_GATE_STATUSES)[number];
+
+export interface FixGateResult {
+  status: FixGateStatus;
+  /** Always required; for `executed`, the check that was run and its result. */
+  note?: string;
+}
+
+/** What was checked before a fix was proposed, or why it was withheld. */
+export interface FixVerification {
+  /** The security property the fix enforces, in one sentence. */
+  invariant: string;
+  gates: Record<FixGate, FixGateResult>;
+}
+
 export interface FindingItem {
   id: string; // e.g. "TASK-SEC-001" or "SEC-001"
   title: string;
@@ -94,6 +110,8 @@ export interface FindingItem {
   impact?: string;
   remediation?: string;
   proposedFix?: string;
+  /** Required with `proposedFix` unless the finding is legacy; alone, it records a withheld fix. */
+  fixVerification?: FixVerification;
   verificationStatus?: VerificationStatus;
   /** Calibrated confidence. Required unless the finding is legacy (has none of the closure fields). */
   confidence?: ConfidenceLevel;

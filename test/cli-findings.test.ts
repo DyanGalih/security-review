@@ -240,4 +240,49 @@ describe('CLI findings loading contract', () => {
       expect(gateLines()).toHaveLength(1);
     });
   });
+
+  it('report, tasks and sdd propose exit 1 and name fixVerification for a proposed fix with no record', async () => {
+    const input = path.join(tmpDir, 'findings.json');
+    fs.writeFileSync(
+      input,
+      JSON.stringify([
+        {
+          id: 'SEC-009',
+          title: 't',
+          severity: 'HIGH',
+          category: 'A01',
+          description: 'd',
+          confidence: 'high',
+          counterevidence: 'checked',
+          severityChangeConditions: 'none',
+          proposedFix: 'app.use(requireAuth);',
+        },
+      ])
+    );
+
+    await expect(runCli(['report', '--input', input, '--output', path.join(tmpDir, 'out.md')])).rejects.toThrow(
+      'process.exit(1)'
+    );
+    expect(stderr.some((line) => line.includes('SEC-009') && line.includes('fixVerification'))).toBe(true);
+
+    stderr.length = 0;
+    await expect(runCli(['tasks', '--input', input])).rejects.toThrow('process.exit(1)');
+    expect(stderr.some((line) => line.includes('SEC-009') && line.includes('fixVerification'))).toBe(true);
+
+    stderr.length = 0;
+    await expect(runCli(['sdd', 'propose', '--input', input, '--target', tmpDir])).rejects.toThrow('process.exit(1)');
+    expect(stderr.some((line) => line.includes('SEC-009') && line.includes('fixVerification'))).toBe(true);
+  });
+
+  it('report renders a legacy proposed fix, warns about fixVerification once, and exits 0', async () => {
+    const input = path.join(tmpDir, 'findings.json');
+    const output = path.join(tmpDir, 'out.md');
+    const legacy = { title: 'legacy', severity: 'LOW', category: 'A05', description: 'd', proposedFix: 'x = 1;' };
+    fs.writeFileSync(input, JSON.stringify([{ id: 'SEC-001', ...legacy }, { id: 'SEC-002', ...legacy }]));
+
+    await runCli(['report', '--input', input, '--output', output]);
+
+    expect(stderr.filter((line) => line.includes('fixVerification'))).toHaveLength(1);
+    expect(fs.readFileSync(output, 'utf8')).toContain('#### Fix Verification\nnot recorded');
+  });
 });
