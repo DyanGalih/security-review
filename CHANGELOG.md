@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Working packed CLI** (change `bd-02-working-cli`):
+  - Committed the thin entry `bin/security-review.js`; it only calls `runCli` from the compiled output.
+  - Narrowed the `.gitignore` rule for `bin/` so that one file is tracked.
+  - Added a `prepack` script, so `npm pack` and `npm publish` always build `dist/` first.
+  - Added `test/packed-cli.test.ts`, which packs the repository and runs the packed command.
+
 ## v2.1.0
 
 - **Agent-first onboarding and single-CLI entrypoint cleanup** (change `agent-first-entrypoint-and-landing-cleanup`):

@@ -26,6 +26,7 @@
   ],
   "scripts": {
     "build": "tsc",
+    "prepack": "npm run build",
     "watch": "tsc --watch",
     "test": "vitest run",
     "test:watch": "vitest",
