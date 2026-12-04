@@ -139,6 +139,8 @@ security-review report --input findings.json --output docs/security-report.md
 security-review tasks --input findings.json --target tasks.md --append
 ```
 
+A finding that carries `proposedFix` must also carry `fixVerification`: the invariant the fix enforces and, for each of five gates, whether the check was `executed`, `reasoned`, `failed`, or `not_done`. Without it, `report`, `tasks`, and `sdd propose` reject the finding (older findings with none of the closure fields are exempt and render the verification as `not recorded`). A fix that fails a gate is withheld: the finding keeps its `fixVerification` and drops `proposedFix`. See the [field registry](field-registry.md) for the gate names and rules.
+
 ---
 
 ## 8. SDD Bridge (OpenSpec & Spec-Kit Integration)

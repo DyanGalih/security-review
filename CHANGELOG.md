@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Verified or withheld proposed fixes** (change `fix-verification`):
+  - **Behaviour change (validation):** a non-legacy finding with a proposed fix and no `fixVerification` now fails validation in `report`, `tasks`, and `sdd propose`. Legacy findings still load; their fix verification renders as `not recorded` with one warning.
+  - Findings JSON accepts `fixVerification`: the invariant the fix enforces and a status with a note for five ordered gates (`applicability`, `securityClosure`, `bypassReview`, `preservedBehavior`, `repositoryChecks`).
+  - A finding with a `failed` gate must not carry `proposedFix`; the fix is withheld and the failed gate is shown.
+  - Reports and the `sdd propose` design render a `Fix Verification` block. A whitespace-only `proposedFix` is no longer rendered as an empty patch.
+  - `sr-audit`, `sr-staged`, `sr-branch`, and `sr-verify` gained a Fix Verification section; only `sr-verify` may record a gate as `executed`, and only inside its sandbox. `sr-export` copies a patch only together with its record.
+  - Re-run `security-review init` to refresh installed prompts.
+
 - **Working packed CLI** (change `bd-02-working-cli`):
   - Committed the thin entry `bin/security-review.js`; it only calls `runCli` from the compiled output.
   - Narrowed the `.gitignore` rule for `bin/` so that one file is tracked.

@@ -9,6 +9,9 @@ import {
   CWE_REGEX,
   FINDING_CWE_REGEX,
   FINDING_SEVERITIES,
+  FIX_GATES,
+  FIX_GATES_REQUIRED_FOR_FIX,
+  FIX_GATE_STATUSES,
   MITRE_REGEX,
   OVERALL_RISKS,
   REVIEW_TYPES,
@@ -53,6 +56,75 @@ export function isLegacyFinding(
   return CLOSURE_FINDING_FIELDS.every((field) => finding[field] === undefined);
 }
 
+/** A finding has a proposed fix when `proposedFix` holds at least one non-whitespace character. */
+export function hasProposedFix(finding: { proposedFix?: unknown }): boolean {
+  return isNonEmptyString(finding.proposedFix);
+}
+
+function validateFixVerification(finding: Record<string, unknown>, label: string, errors: string[]): void {
+  const record = finding.fixVerification;
+  const hasFix = hasProposedFix(finding);
+  const legacy = isLegacyFinding(finding);
+
+  // A patch of any other type would be dropped silently by the renderers.
+  if (finding.proposedFix !== undefined && finding.proposedFix !== null && typeof finding.proposedFix !== 'string') {
+    errors.push(`${label}: proposedFix must be a string`);
+  }
+
+  if (record === undefined) {
+    if (hasFix && !legacy) errors.push(`${label}: fixVerification is required when proposedFix is present`);
+    return;
+  }
+  if (!isRecord(record)) {
+    errors.push(`${label}: fixVerification must be an object`);
+    return;
+  }
+  for (const key of Object.keys(record)) {
+    if (key !== 'invariant' && key !== 'gates') {
+      errors.push(`${label}: fixVerification has unknown key ${JSON.stringify(key)}`);
+    }
+  }
+  if (!isNonEmptyString(record.invariant)) {
+    errors.push(`${label}: fixVerification.invariant is required`);
+  }
+  const gates = record.gates;
+  if (!isRecord(gates)) {
+    errors.push(`${label}: fixVerification.gates must be an object`);
+    return;
+  }
+  for (const key of Object.keys(gates)) {
+    if (!oneOf(FIX_GATES, key)) {
+      errors.push(`${label}: fixVerification.gates has unknown gate ${JSON.stringify(key)}`);
+    }
+  }
+  for (const gate of FIX_GATES) {
+    const entry = gates[gate];
+    const where = `${label}: fixVerification.gates.${gate}`;
+    if (!isRecord(entry)) {
+      errors.push(`${where} is required`);
+      continue;
+    }
+    for (const key of Object.keys(entry)) {
+      if (key !== 'status' && key !== 'note') errors.push(`${where} has unknown key ${JSON.stringify(key)}`);
+    }
+    if (!oneOf(FIX_GATE_STATUSES, entry.status)) {
+      errors.push(`${where}.status must be one of ${FIX_GATE_STATUSES.join(', ')}`);
+      continue;
+    }
+    if (entry.note !== undefined && entry.note !== null && typeof entry.note !== 'string') {
+      errors.push(`${where}.note must be a string`);
+    } else if (entry.status !== 'executed' && !isNonEmptyString(entry.note)) {
+      errors.push(`${where}.note is required when status is ${entry.status}`);
+    }
+    if (!hasFix) continue;
+    if (entry.status === 'failed') {
+      errors.push(`${where} failed, so proposedFix must be withheld`);
+    } else if (!legacy && oneOf(FIX_GATES_REQUIRED_FOR_FIX, gate) && entry.status === 'not_done') {
+      errors.push(`${where} must be executed or reasoned when proposedFix is present`);
+    }
+  }
+}
+
 function validateFinding(finding: Record<string, unknown>, label: string, errors: string[]): void {
   if (!isNonEmptyString(finding.id)) {
     errors.push(`${label}: id is required`);
@@ -91,6 +163,8 @@ function validateFinding(finding: Record<string, unknown>, label: string, errors
   if (finding.verificationStatus !== undefined && !oneOf(VERIFICATION_STATUSES, finding.verificationStatus)) {
     errors.push(`${label}: verificationStatus must be one of ${VERIFICATION_STATUSES.join(', ')}`);
   }
+
+  validateFixVerification(finding, label, errors);
 
   if (isLegacyFinding(finding)) return;
 
@@ -194,6 +268,7 @@ export function parseFindingsReport(raw: string): ParsedFindings {
     const label = `findings[${index}]${isNonEmptyString(finding.id) ? ` (${finding.id})` : ''}`;
     if (isLegacyFinding(finding)) {
       for (const field of CLOSURE_FINDING_FIELDS) legacyMissing.add(field);
+      if (hasProposedFix(finding) && finding.fixVerification === undefined) legacyMissing.add('fixVerification');
     }
     validateFinding(finding, label, errors);
   });
