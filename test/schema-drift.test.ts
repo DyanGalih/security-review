@@ -243,6 +243,7 @@ describe('report schema drift', () => {
       '`npx`-only alias',
       'even with a version tag',
       'anywhere before a',
+      'does not stop a fetch',
       'writes it',
       'reads it',
       'Coverage Ledger',
