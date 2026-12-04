@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **CVSS 4.0 calculator** (change `cvss-calculator`):
+  - New command `security-review cvss <vector> [--json]` prints the CVSS 4.0 score, rating, and nomenclature of a vector, or exits `1` with the reason when the vector is invalid.
+  - The scorer (`core/cvss.ts`, `core/cvss-lookup.ts`) is a port of FIRST's reference calculator at commit `c5b0d409ae9f57c44264c6ce5f27d89298e1d32a` (BSD-2-Clause; notice in `docs/third-party-notices.md`). It matches the reference on every Base-only vector, a stratified set, and, in a hand-run proof, every effective metric combination.
+  - Vector syntax is strict: specification order, all Base metrics, no repeats. FIRST's calculator page is laxer.
+  - Findings are not scored yet; that is change `cvss-findings`.
+
 - **Opt-in severity gate for CI** (change `ci-gate`):
   - `report --fail-on <critical|high|medium|low|informational>` writes the report, then exits `2` when a finding is at or above the threshold. Every finding counts, whatever its `verificationStatus`.
   - `--fail-on=<severity>` is accepted. `--fail-on` requires `--input <file>`; an option in the file's place counts as missing. An unknown or missing value, a missing `--input`, or a repeated `--fail-on` exits `1` before anything is written; there is no default threshold. In a gated run, `-h`, `-v`, `--help`, and `--version` are never treated as global flags, and `--fail-on` on any command other than `report` exits `1`.

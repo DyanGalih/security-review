@@ -204,6 +204,25 @@ Enforces:
 
 ---
 
+### `cvss`
+Scores a CVSS 4.0 vector with FIRST's reference algorithm: the MacroVector lookup table and its interpolation, ported from FIRST's calculator (see [Third-Party Notices](third-party-notices.md)).
+
+```bash
+security-review cvss CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
+# Score: 9.3 (Critical, CVSS-B)
+# CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
+
+security-review cvss <vector> --json
+# {"vector":"CVSS:4.0/...","score":9.3,"rating":"Critical","nomenclature":"CVSS-B","macroVector":"000200"}
+```
+
+- The vector must start with `CVSS:4.0`, list metrics in the specification's order, include all eleven Base metrics, use only each metric's own values (case-sensitive), not repeat a metric, and be at most 256 printable ASCII characters. Missing metrics are not filled in.
+- Unset or `X` Threat and Environmental metrics take FIRST's defaults (`E` as `A`; `CR`, `IR`, `AR` as `H`); a modified metric other than `X` replaces its Base metric. Supplemental metrics are validated but do not change the score.
+- `--json` fields (a stable contract): `vector` (the input rebuilt in specification order without `X` values), `score` (number), `rating` (`None`, `Low`, `Medium`, `High`, `Critical`), `nomenclature` (`CVSS-B`, `CVSS-BT`, `CVSS-BE`, `CVSS-BTE`), `macroVector` (six digits).
+- An invalid vector, a missing or extra vector, or an unknown option prints `[cvss error]: <reason>` to stderr, nothing to stdout, and exits `1`. The reason never repeats the input. The command writes no files.
+
+---
+
 ### `sync-headers`
 Scans valid security report frontmatters and synchronizes a managed table in `docs/memory/INDEX.md`.
 

@@ -1,0 +1,11 @@
+{
+ "commit": "c5b0d409ae9f57c44264c6ce5f27d89298e1d32a",
+ "countPerPass": 15116544,
+ "digest": "999d761c8e6902be1d48452da8127aeb993e9e8306d1301eaad8019ba293ad35",
+ "files": {
+  "core/cvss.ts": "6a4ade2fe0639cdb45ccfe4576d71aff829c44f2d63261dc0fc2c0f96f0e36cd",
+  "core/cvss-lookup.ts": "5e8313bdca0e100adee338e9797e57c05e416f5cbfaa70ae60aa9750249bde46",
+  "test/fixtures/cvss4/encoding.ts": "8647e2c5c7546d3959a41693973cd80a417c0dd1f0d39d19b28d8d1075f12d52",
+  "test/fixtures/cvss4/recheck.ts": "d653f3f3560ac7a977f6041011de35ffd903cbd1aa0a41e2ba1d3a8cd4029faf"
+ }
+}

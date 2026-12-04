@@ -1,0 +1,31 @@
+{
+  "repository": "https://github.com/FIRSTdotorg/cvss-v4-calculator",
+  "commit": "c5b0d409ae9f57c44264c6ce5f27d89298e1d32a",
+  "blobIdsSource": "GitHub git trees API for the commit, fetched 2026-12-04",
+  "files": {
+    "cvss_score.js": {
+      "blob": "80ba4bade603324eec196f1fac1c736e22dd63a5",
+      "sha256": "453ce6767b5c3939b51d1f21315f2649e47b5abeca674be287e94b524472a1bc"
+    },
+    "cvss_lookup.js": {
+      "blob": "aecacfc340aac0061308903d07ea60624d81f55a",
+      "sha256": "d533fe625d95e15b7b488a4bf93dab5f7df16b7e38b0c8ee01281d7b31a8165e"
+    },
+    "max_composed.js": {
+      "blob": "fc62609dcfa5bac5a74bc3d7fd908cf491d4817b",
+      "sha256": "be707cc82c17993a04a84e47b1a8aaa1d0d212b56852254659ce77fd7d959f63"
+    },
+    "max_severity.js": {
+      "blob": "f96f4076ef911542b0765232f05978e3874d7205",
+      "sha256": "f838ecb41bfd5114456e7fa7df8a8449ca2735c176867886fa34bd011dee0b24"
+    },
+    "metrics.js": {
+      "blob": "2c0f237525d542cad32b8ab405b91a512321ab0b",
+      "sha256": "99ee2643587071bf744cd090c4bb2db58d523ed0276efd809871b00a12985a4c"
+    },
+    "LICENSE": {
+      "blob": "2414303531f03f8f1ecb6e3217e7303ee376f0b0",
+      "sha256": "5d672639189da9bda914dd8c847069cc6959135000b17c45262bb742e5d3b392"
+    }
+  }
+}
