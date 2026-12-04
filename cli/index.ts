@@ -26,8 +26,10 @@ Commands:
   scan [--path <dir>] [--json]
     Scans project directory for candidate security-sensitive entrypoints (path-name heuristic).
 
-  report --input <file> [--output <file>] [--format <markdown|json>]
+  report --input <file> [--output <file>] [--format <markdown|json>] [--fail-on <severity>]
     Compiles raw structured findings JSON into an executive & technical security report.
+    With --fail-on (critical|high|medium|low|informational), exits 2 after writing the report
+    when a finding is at or above that severity.
 
   tasks --input <file> [--target <tasks.md>] [--append]
     Generates TASK-SEC-NNN remediation checklist items or appends them directly to tasks.md.
@@ -53,12 +55,21 @@ Commands:
 }
 
 export async function runCli(args: string[]): Promise<void> {
-  if (args.length === 0 || args.includes('-h') || args.includes('--help') || args[0] === 'help') {
+  // A gated run never takes the help/version shortcut: a `-v` or `--help` anywhere in it (as the
+  // --fail-on value or any other option's value) must not end the run with exit 0 and no gate.
+  const gated = args.some((arg) => arg === '--fail-on' || arg.startsWith('--fail-on='));
+  const globalArgs = gated ? [] : args;
+  // Only report has a gate; elsewhere the flag would be ignored and the run would pass ungated.
+  if (gated && args[0] !== 'report') {
+    console.error('[report error]: --fail-on applies only to the report command');
+    process.exit(1);
+  }
+  if (args.length === 0 || globalArgs.includes('-h') || globalArgs.includes('--help') || args[0] === 'help') {
     printHelp();
     return;
   }
 
-  if (args[0] === 'version' || args.includes('-v') || args.includes('--version')) {
+  if (args[0] === 'version' || globalArgs.includes('-v') || globalArgs.includes('--version')) {
     console.log('2.1.0');
     return;
   }
@@ -127,7 +138,18 @@ export async function runCli(args: string[]): Promise<void> {
       const output = outputIdx !== -1 ? rest[outputIdx + 1] : undefined;
       const formatIdx = rest.indexOf('--format');
       const format = (formatIdx !== -1 ? rest[formatIdx + 1] : 'markdown') as 'markdown' | 'json';
-      await executeReportCommand({ input, output, format });
+      // Every `--fail-on <v>` and `--fail-on=<v>`; a value-less flag yields ''. A gate flag the CLI
+      // misreads must fail closed, so a repeated flag is an error rather than first-wins.
+      const failOnValues = rest.flatMap((arg, i) => {
+        if (arg === '--fail-on') return [rest[i + 1] ?? ''];
+        if (arg.startsWith('--fail-on=')) return [arg.slice('--fail-on='.length)];
+        return [];
+      });
+      if (failOnValues.length > 1) {
+        console.error('[report error]: --fail-on may be given only once');
+        process.exit(1);
+      }
+      await executeReportCommand({ input, output, format, failOn: failOnValues[0] });
       break;
     }
 

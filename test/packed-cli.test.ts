@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdtemp, readFile, readdir, rm, symlink } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -58,5 +58,35 @@ describe('packed CLI', () => {
     );
     expect(failure?.code).toBe(1);
     expect(failure?.stderr).toContain('Unknown command');
+  });
+
+  it('--fail-on exits 2 in a real process and flushes a large report to stdout', async () => {
+    // Enough findings that the rendered report is larger than one 64 KiB pipe buffer.
+    const findings = Array.from({ length: 300 }, (_, i) => ({
+      id: `SEC-${String(i + 1).padStart(3, '0')}`,
+      title: `Finding ${i + 1}`,
+      severity: i === 0 ? 'HIGH' : 'LOW',
+      category: 'A01',
+      description: 'x'.repeat(200),
+      confidence: 'high',
+      counterevidence: 'checked',
+      severityChangeConditions: 'none',
+    }));
+    const input = path.join(tmp, 'gate-findings.json');
+    await writeFile(input, JSON.stringify({ findings, coverage_complete: true }));
+
+    const failure = await run(binPath, ['report', '--input', input, '--output', '-', '--fail-on', 'high'], {
+      maxBuffer: 16 * 1024 * 1024,
+    }).then(
+      () => null,
+      (error: { code?: number; stdout?: string; stderr?: string }) => error,
+    );
+    expect(failure?.code).toBe(2);
+    expect(failure?.stdout?.length ?? 0).toBeGreaterThan(64 * 1024);
+    expect(failure?.stdout).toContain('SEC-300');
+    // The report's last line is the completeness statement, so its presence at the end shows nothing was cut off.
+    expect(failure?.stdout?.trimEnd().endsWith('**Completeness:** complete')).toBe(true);
+    expect(failure?.stdout).not.toContain('[report gate]');
+    expect(failure?.stderr).toContain('[report gate]: FAILED --fail-on high');
   });
 });

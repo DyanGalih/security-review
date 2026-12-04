@@ -124,6 +124,19 @@ export interface FindingItem {
   poc?: FindingPoc;
 }
 
+/** Result of `report --fail-on`; computed in `core/gate.ts`. */
+export interface SeverityGateResult {
+  threshold: FindingSeverity;
+  /** True when at least one finding is at or above the threshold. */
+  failed: boolean;
+  atOrAbove: number;
+  /** Counts for the severities at or above the threshold only. */
+  bySeverity: Partial<Record<FindingSeverity, number>>;
+  /** Coverage entries with outcome `needs_follow_up`. */
+  followUps: number;
+  coverageIncomplete: boolean;
+}
+
 export interface FindingsReport {
   document_type?: 'security-review';
   review_type?: ReviewType;

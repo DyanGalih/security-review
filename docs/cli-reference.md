@@ -112,12 +112,22 @@ security-review report --input findings.json --format json
 
 # Print report to stdout
 security-review report --input findings.json --output -
+
+# Gate a CI job: write the report, then exit 2 if any finding is HIGH or above
+npx security-review report --input findings.json --fail-on high
 ```
 
 **Options:**
 - `--input <file>`: Path to the JSON findings file (required).
 - `--output <file>`: Target output file path (default: `docs/security-reviews/<YYYY-MM-DD>-security-report.md`, or `-` for stdout).
 - `--format <fmt>`: `markdown` (default) or `json`.
+- `--fail-on <severity>`: opt-in CI gate. One of `critical`, `high`, `medium`, `low`, `informational` (any case). The report is written as usual; then the command exits `2` if at least one finding is at or above that severity, and `0` otherwise. Every finding counts, whatever its `verificationStatus`. `--fail-on=high` works too. `--fail-on` requires `--input <file>`, so the gate always reads the file the job names, never one found in the workspace; an `--input` value that starts with `-` (other than `-` for stdin) counts as missing. `--fail-on` on any other command exits `1`. An unknown or missing value, a missing `--input`, or `--fail-on` given more than once exits `1` before anything is written; there is no default threshold. If a CI log has no `[report gate]` line, the gate did not run: check the flag's spelling, because unknown flags are ignored. With the flag, one line goes to stderr, for example:
+
+  ```
+  [report gate]: FAILED --fail-on high: 2 finding(s) at or above HIGH (CRITICAL 1, HIGH 1); 3 coverage entries need follow-up; coverage incomplete
+  ```
+
+  It states the `needs_follow_up` coverage count and, when coverage is incomplete, says so; neither changes the exit code. stdout stays the report alone with `--output -`.
 
 **Validation:** findings JSON is validated before rendering (shared with `tasks` and `sdd propose`). Each finding must carry `confidence` (`high`/`medium`/`low`), `confidenceRationale` when not `high`, `counterevidence`, and `severityChangeConditions`; `coverage[]` entries need `surface`, `riskArea`, an allowed `outcome`, and `evidence` for `ruled_out`/`not_applicable`/`needs_follow_up`; `coverage_complete: false` needs non-empty `coverage_caveats`. Every error is printed to stderr and the command exits 1. A finding with none of the four closure fields is legacy: it renders with `not recorded` and one warning per absent field on stderr. Absent `coverage_complete` renders as `false` with the caveat `completeness not recorded`.
 
@@ -213,6 +223,16 @@ Managed Section Format in `INDEX.md`:
 | 2026-08-19 | branch | **HIGH** | 4 | [2026-08-19-auth.md](2026-08-19-auth.md) |
 <!-- /MANAGED: SECURITY_REVIEWS -->
 ```
+
+---
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| `0` | Success. |
+| `1` | Failure, including invalid findings JSON and an invalid `--fail-on` value. |
+| `2` | `report --fail-on` found at least one finding at or above the threshold. Returned only when `--fail-on` is given. |
 
 ---
 

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Opt-in severity gate for CI** (change `ci-gate`):
+  - `report --fail-on <critical|high|medium|low|informational>` writes the report, then exits `2` when a finding is at or above the threshold. Every finding counts, whatever its `verificationStatus`.
+  - `--fail-on=<severity>` is accepted. `--fail-on` requires `--input <file>`; an option in the file's place counts as missing. An unknown or missing value, a missing `--input`, or a repeated `--fail-on` exits `1` before anything is written; there is no default threshold. In a gated run, `-h`, `-v`, `--help`, and `--version` are never treated as global flags, and `--fail-on` on any command other than `report` exits `1`.
+  - With the flag, one stderr line states the result, the open `needs_follow_up` coverage count, and incomplete coverage.
+  - New exit code `2`, returned only with `--fail-on`. Without the flag, behaviour and exit codes are unchanged. See the Exit codes section of `docs/cli-reference.md`.
 - **Verified or withheld proposed fixes** (change `fix-verification`):
   - **Behaviour change (validation):** a non-legacy finding with a proposed fix and no `fixVerification` now fails validation in `report`, `tasks`, and `sdd propose`. Legacy findings still load; their fix verification renders as `not recorded` with one warning.
   - Findings JSON accepts `fixVerification`: the invariant the fix enforces and a status with a note for five ordered gates (`applicability`, `securityClosure`, `bypassReview`, `preservedBehavior`, `repositoryChecks`).
