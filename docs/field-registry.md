@@ -88,8 +88,9 @@ Each entry of the `findings` array in findings JSON (the input to `security-revi
 | `cwe` | string | `CWE-NNN` or `CWE-NNN: Name` | CWE identifier; the report-level `cwe_ids` field keeps only the canonical ID. | No |
 | `asvs` | string | `v5.0.0-1.2.5` or legacy `V2.1.1` | Version-qualified ASVS requirement (legacy unqualified IDs remain accepted). | No |
 | `mitre` | string | `T1190` | MITRE ATT&CK technique. | No |
-| `cvssScore` | string | Version-specific CVSS score or vector | Finding's supplied CVSS score/vector. | No |
-| `cvssVersion` | string (enum) | `3.1`, `4.0` | CVSS version for the finding; preserve imported historical versions. | With `cvssScore` |
+| `cvssScore` | string | Version-specific CVSS score | Finding's CVSS score; computed from `cvssVector` for 4.0. | No |
+| `cvssVector` | string | `CVSS:<cvssVersion>/…` vector | Finding's CVSS vector; for 4.0 the loader computes `cvssScore` from it. | No |
+| `cvssVersion` | string (enum) | `3.1`, `4.0` | CVSS version for the finding; preserve imported historical versions. | With `cvssScore` or `cvssVector` |
 | `file` | string | Repo-relative path | Affected file. | No |
 | `lineRange` | string | `34-40` | Affected lines. | No |
 | `description` | string | Markdown | What the weakness is. | Yes |
@@ -152,7 +153,8 @@ These labels appear in each rendered finding block of a Markdown report. Their d
 | `Evidence Provenance` | string (enum) | `tested`, `statically-reviewed`, `source-reported`, `unverified`, `not-assessed` | States how the evidence was obtained and prevents synthesized reports from implying direct source review. |
 | `OWASP Category` | string | `AXX:2025-Name` | OWASP Top 10 2025 category this finding belongs to. |
 | `CWE` | string | `CWE-NNN: Name` | Common Weakness Enumeration identifier with short name. |
-| `CVSS Score` | string | Versioned score or vector | Prefer CVSS 4.0 for new scoring; preserve explicitly versioned historical CVSS 3.1 without conversion. |
+| `CVSS Score` | string | Versioned score; a 4.0 score shows its rating and nomenclature | Prefer CVSS 4.0 for new scoring; preserve explicitly versioned historical CVSS 3.1 without conversion. |
+| `CVSS Vector` | string | `CVSS:<version>/…` | The finding's vector, as supplied. |
 | `Security Task` | string | `TASK-SEC-NNN` | Corresponding task ID for backlog tracking and remediation follow-up (supports legacy `Spec-Kit Task` as alias). |
 
 ---

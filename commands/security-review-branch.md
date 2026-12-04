@@ -293,7 +293,8 @@ field_summaries:
   location: "Artifact or code path and line number supporting the finding (path/to/artifact:line)."
   owasp_category: "OWASP Top 10 2025 category for this finding (AXX:2025-Name)."
   cwe: "Common Weakness Enumeration identifier with short name (CWE-NNN: Name)."
-  cvss_score: "Versioned CVSS score or vector; new assessments prefer CVSS 4.0. Preserve explicitly versioned historical CVSS 3.1 values."
+  cvss_score: "Versioned CVSS score; a CVSS 4.0 score is computed from cvss_vector. Preserve explicitly versioned historical CVSS 3.1 values."
+  cvss_vector: "CVSS vector for the finding; for 4.0 the CLI computes the score from it (JSON key cvssVector)."
   security_task: "Security task ID for backlog tracking and remediation follow-up (TASK-SEC-NNN). Supports legacy spec_kit_task as alias."
 ---
 ````
@@ -301,6 +302,8 @@ field_summaries:
 Then follow with the report body.
 
 ## Output Format
+
+- For a CVSS 4.0 finding, write `cvssVector` and `cvssVersion` `4.0`, and set `cvssScore` to only the number on the `Score:` line that `security-review cvss <vector>` prints (for example `9.3`, not the rating after it); never compute a CVSS 4.0 score yourself. The CLI recomputes it from the vector and rejects a mismatch.
 
 Use the same report structure as the full audit command:
 

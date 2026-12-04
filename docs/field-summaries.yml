@@ -266,7 +266,11 @@ finding_level_fields:
 
   cvss_score:
     type: string
-    description: "Versioned CVSS score or vector; prefer CVSS 4.0 for new scoring and preserve historical 3.1 input."
+    description: "Versioned CVSS score; a CVSS 4.0 score is computed from cvss_vector. Preserve explicitly versioned historical CVSS 3.1 values."
+
+  cvss_vector:
+    type: string
+    description: "CVSS vector for the finding; for 4.0 the CLI computes the score from it (JSON key cvssVector)."
 
   cvssVersion:
     type: string

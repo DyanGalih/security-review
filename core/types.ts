@@ -102,6 +102,7 @@ export interface FindingItem {
   asvs?: string;
   mitre?: string;
   cvssScore?: string;
+  cvssVector?: string;
   cvssVersion?: '3.1' | '4.0';
   file?: string;
   lineRange?: string;
