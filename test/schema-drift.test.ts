@@ -211,6 +211,45 @@ describe('report schema drift', () => {
 
     expectPhrases('security-audit.md', '## Determine Review Scope', ['ask one question']);
     expectPhrases('security-audit.md', '## Focus Selection', ['not from a dependency or language name', 'not_applicable']);
+    expectPhrases('security-audit.md', '## Family Sweep', [
+      '`npx`',
+      'pnpm dlx',
+      'npm exec',
+      'bun x',
+      'yarn dlx',
+      'pnx',
+      'pnpx',
+      'bunx',
+      'never run the named package',
+      'never query a registry',
+      'never run npm, pnpm, yarn, or bun',
+      'at most once per audit',
+      'Once per audit, whether or not a finding was filed',
+      'public ownership was not checked',
+      'actually installs it',
+      '--omit=dev',
+      '.npmrc',
+      '--include=dev',
+      'still on disk',
+      'restored cache',
+      "Plug'n'Play",
+      'YARN_NODE_LINKER',
+      'Sweeps stay inside the scope',
+      '--no-install',
+      'before the package name',
+      'unscoped package name',
+      'hasBin',
+      'more than one invocation',
+      '`npx`-only alias',
+      'even with a version tag',
+      'anywhere before a',
+      'does not stop a fetch',
+      'npm alias',
+      'writes it',
+      'reads it',
+      'Coverage Ledger',
+    ]);
+    expectPhrases('security-audit.md', '### A03:2025 - Software Supply Chain Failures', ['Family Sweep']);
 
     expectPhrases('security-verify.md', '### Execution Sandbox', [
       'no external network',
