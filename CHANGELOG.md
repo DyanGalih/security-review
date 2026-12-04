@@ -5,7 +5,7 @@
 - **CVSS 4.0 scores computed from findings' vectors** (change `cvss-findings`):
   - Findings gain an optional `cvssVector`. `cvssVersion` is now required with `cvssScore` or `cvssVector`, and a vector must start with `CVSS:<cvssVersion>/`.
   - For a 4.0 finding with a vector, the findings loader scores the vector and sets `cvssScore` to the computed score with one decimal. Loading fails when the vector is invalid (the error never repeats it), when a supplied `cvssScore` differs from the computed one (compared as numbers, so `10` matches `10.0`), or when the computed rating is above the finding's severity; a rating below the severity is a warning. CVSS 3.1 values are kept as supplied.
-  - A 4.0 vector stored in `cvssScore` with no `cvssVector` is read as the vector and scored, with one warning giving the number of findings migrated. A plain 4.0 score without a vector is unchanged.
+  - A 4.0 vector stored in `cvssScore` with no `cvssVector` is read as the vector and scored, with one warning giving the number of findings migrated. A malformed value there is not a vector: it is left as it is, with no error or warning. A plain 4.0 score without a vector is unchanged.
   - The report shows a scored 4.0 finding as `**CVSS 4.0 Score:** 9.3 (Critical, CVSS-B)` and adds a `**CVSS Vector:**` line for any finding with a vector.
   - `sr-audit`, `sr-staged`, and `sr-branch` tell the agent to write the vector and copy the score printed by `security-review cvss`, never computing a 4.0 score itself; `sr-export` takes the score from the report. Re-run `security-review init` to refresh installed prompts.
 - **Family sweeps in full audits** (change `discovery-sweeps`):

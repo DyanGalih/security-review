@@ -266,7 +266,7 @@ finding_level_fields:
 
   cvss_score:
     type: string
-    description: "Versioned CVSS score; a CVSS 4.0 score is computed from cvss_vector. Preserve explicitly versioned historical CVSS 3.1 values."
+    description: "Versioned CVSS score; a CVSS 4.0 score is computed from cvss_vector when one is given, and kept as supplied without one. Preserve explicitly versioned historical CVSS 3.1 values."
 
   cvss_vector:
     type: string

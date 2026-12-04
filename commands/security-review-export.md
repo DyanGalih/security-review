@@ -184,6 +184,7 @@ For a whitebox review, state that the directly reviewed codebase scope was evalu
 **MITRE Technique**: T1190 (if applicable)
 **Reference Link**: https://... (direct link to OWASP, CWE, or ASVS item)
 **CVSS <3.1|4.0>**: X.X (record the version; prefer 4.0 for new scoring and preserve historical 3.1 without conversion; take a CVSS 4.0 score from the report, which the CLI computed from its vector; never compute one)
+**CVSS Vector**: CVSS:4.0/… (copy the report's vector when it has one; leave this line out otherwise)
 
 #### 3.X.1 Description
 [Concise technical description of the vulnerability and why it exists.]
