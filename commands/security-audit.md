@@ -100,6 +100,33 @@ Unless all six elements are named, none of these is a finding:
 
 Put a **hardening note** in the evidence of a `not_applicable` coverage entry for that surface and risk area instead of filing it.
 
+## Family Sweep
+
+A weakness found once tends to exist again nearby. After you file a finding, look for the rest of its family before moving on. Sweep each family (a sink, a helper, or a shared field) at most once per audit, from the first finding that reaches it; findings a sweep files never start a sweep. List in `coverage_caveats` each family left unswept: one the budget ran out before, and one first reached only by a finding a sweep filed.
+
+**Family.** Check where the same flaw could recur:
+
+- every other caller of the sink or helper the finding goes through;
+- the same entry reached another way: other routes, HTTP methods, API versions, aliases, and batch, export, or admin paths;
+- the same kind of sink elsewhere in the codebase, for example other raw queries, other shell calls, or other deserializers.
+
+Close each sibling you examine under Candidate Closure, which already makes every independently reachable instance its own finding.
+
+**Shared fields.** For each field the finding's instance reads or writes that crosses a trust boundary (a role, tenant id, owner id, status, price, URL, or file path), list which component writes it and which reads it. A lower-trust writer whose value a higher-trust reader acts on is a new candidate, even when the two sit in different modules or run at different times.
+
+**Package-runner names.** Once per audit, whether or not a finding was filed, find every `npx`, `pnpm dlx`, `pnx`, `pnpx`, `yarn dlx`, and `bunx` invocation in package scripts, CI configuration, container files, and documentation. Judge each from files in the repository only (manifests, lockfiles, and committed registry configuration such as `.npmrc`), read as text. You must never run npm, pnpm, yarn, or bun in the target: their configuration can load code committed there, and some commands contact a registry.
+
+- A bare `npx` or `bunx` name that a manifest declares and the lockfile resolves runs the locked copy, but only where an install step (`npm ci`, `bun install`, or equivalent) runs earlier in the same script, job, or stage; without one it is fetched like the cases below.
+- Everything else is fetched from a registry when it runs, whatever the lockfile says: `pnpm dlx`, `pnx`, `pnpx`, and `yarn dlx` runs, an explicit version or tag such as `@latest`, a `--package` option, and any name the project does not declare. Work out from the repository's configuration which registry each such name is routed to.
+- A name that looks internal (a company scope, or a package the repository itself publishes or treats as private) but is routed to the public registry is an A03 dependency-confusion candidate, because whoever registers it there first controls what runs. So is a lockfile `resolved` URL that sends an internal-looking scope to the public registry. A tool fetched unpinned under the package name its own official documentation gives is a hardening note, not a finding; decide that from repository files and what you already know, and when unsure use `needs_follow_up`.
+- Any other fetched name, and any name those files cannot settle (a private registry you cannot see, a scope with no mapping), is `needs_follow_up` coverage whose evidence says public ownership was not checked.
+
+Record one coverage entry per invocation, with the invocation's file and line as the surface, `dependency confusion` as the risk area, and the outcome and evidence above; a hardening note goes in the evidence of a `not_applicable` entry, as Not a finding says.
+
+You must never run the named package to see what it does, and must never query a registry about it or look it up anywhere else off the machine (no web search, no documentation fetch): a lookup would send internal package names off the machine. Never copy a token or credential from registry configuration into evidence; write `[redacted]` in its place.
+
+**Coverage.** Record every sibling the sweep found in the Coverage Ledger under its usual rule, naming the finding the sweep started from in the evidence. A sibling you examined gets the outcome Candidate Closure gives it; one you found but could not examine is `needs_follow_up`, and `coverage_complete` stays `false` while any remain. A sweep that files nothing still leaves those entries, so a cleared family reads differently from one nobody looked at.
+
 ## Fix Verification
 
 A code patch is a claim that the weakness is closed. Before you emit `proposedFix`, state in one sentence the security invariant the fix enforces and record it as `fixVerification.invariant`. If you cannot state the invariant, do not emit `proposedFix`; describe the remediation in prose.
@@ -278,6 +305,7 @@ Check for:
 - Unverified third-party packages lacking integrity hashes
 - Malicious code introduced through upstream dependencies
 - Absence of a Software Bill of Materials (SBOM)
+- Package-runner invocations (`npx`, `pnpm dlx`, `pnx`, `pnpx`, `yarn dlx`, `bunx`) that fetch a name from a registry at run time, checked once per audit from repository files only as described in Family Sweep
 
 ### A04:2025 - Cryptographic Failures
 
