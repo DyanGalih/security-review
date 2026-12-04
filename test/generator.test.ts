@@ -11,7 +11,8 @@ import {
   escapeBlockStarters,
   fenceFor,
 } from '../core/generator.js';
-import { FindingItem, FindingsReport } from '../core/types.js';
+import { FindingItem, FindingsReport, FixVerification } from '../core/types.js';
+import { FIX_GATES } from '../core/schema.js';
 import { runCli } from '../cli/index.js';
 import { validateReportFrontmatter } from '../core/validator.js';
 
@@ -409,5 +410,92 @@ describe('Core Findings Generator & CLI commands', () => {
     } finally {
       process.cwd = cwdSpy;
     }
+  });
+});
+
+const HOSTILE = 'first line\n```\n## Injected\na | b';
+const fixRecord = (overrides: Partial<FixVerification['gates']> = {}): FixVerification => ({
+  invariant: 'User input never becomes SQL syntax.',
+  gates: {
+    repositoryChecks: { status: 'not_done', note: 'run npm test' },
+    preservedBehavior: { status: 'reasoned', note: 'callers pass strings only' },
+    bypassReview: { status: 'reasoned', note: 'array input checked' },
+    securityClosure: { status: 'reasoned', note: 'query is parameterised' },
+    applicability: { status: 'reasoned', note: 'applies at the named lines' },
+    ...overrides,
+  },
+});
+const fixFinding = (extra: Partial<FindingItem> = {}): FindingItem => ({
+  id: 'SEC-001',
+  title: 'SQL injection in search',
+  severity: 'HIGH',
+  category: 'A05:Injection',
+  description: 'Concatenated query.',
+  remediation: 'Parameterise the query.',
+  confidence: 'high',
+  counterevidence: 'No allow-list on this path.',
+  severityChangeConditions: 'Unauthenticated reach would raise it.',
+  ...extra,
+});
+const gateRows = (markdown: string): string[] =>
+  markdown.split('\n').filter((line) => /^\| (applicability|securityClosure|bypassReview|preservedBehavior|repositoryChecks) \|/.test(line));
+/** Cells of a table row, split on pipes that are not backslash-escaped. */
+const cells = (row: string): string[] => row.split(/(?<!\\)\|/).slice(1, -1);
+
+describe('Fix Verification rendering', () => {
+  const render = (finding: FindingItem) => generateMarkdownReport({ findings: [finding], coverage_complete: true });
+
+  it('renders gates in schema order regardless of input key order', () => {
+    const md = render(fixFinding({ proposedFix: 'db.query(sql, [id]);', fixVerification: fixRecord() }));
+    expect(md).toContain('#### Proposed Fix');
+    expect(md).toContain('#### Fix Verification\n**Invariant:** User input never becomes SQL syntax.');
+    expect(gateRows(md).map((row) => cells(row)[0].trim())).toEqual([...FIX_GATES]);
+    expect(md.indexOf('#### Proposed Fix')).toBeLessThan(md.indexOf('#### Fix Verification'));
+  });
+
+  it('renders a withheld fix with its failed gate and no Proposed Fix subsection', () => {
+    const md = render(fixFinding({ fixVerification: fixRecord({ bypassReview: { status: 'failed', note: 'array input still reaches the sink' } }) }));
+    expect(md).not.toContain('#### Proposed Fix');
+    expect(md).toContain('| bypassReview | failed | array input still reaches the sink |');
+  });
+
+  it('marks a proposed fix without a record as not recorded', () => {
+    const legacy: FindingItem = { id: 'SEC-002', title: 't', severity: 'LOW', category: 'A01', description: 'd', proposedFix: 'app.use(requireAuth);' };
+    const md = render(legacy);
+    expect(md).toContain('#### Proposed Fix');
+    expect(md).toContain('#### Fix Verification\nnot recorded');
+  });
+
+  it('renders no patch and no verification for a whitespace-only proposed fix', () => {
+    const md = render(fixFinding({ proposedFix: '   ' }));
+    expect(md).not.toContain('#### Proposed Fix');
+    expect(md).not.toContain('Fix Verification');
+  });
+
+  it('renders a record that skipped the loader without throwing', () => {
+    const broken = { invariant: 7, gates: { applicability: { status: 3, note: {} } } } as unknown as FixVerification;
+    const md = render(fixFinding({ fixVerification: broken }));
+    expect(md).toContain('| applicability | 3 |');
+    expect(md).toContain('| repositoryChecks | not recorded | not recorded |');
+  });
+
+  it('omits the subsection when there is neither a fix nor a record', () => {
+    expect(render(fixFinding())).not.toContain('Fix Verification');
+  });
+
+  it('contains hostile note and invariant text', () => {
+    const md = render(
+      fixFinding({
+        proposedFix: 'db.query(sql, [id]);',
+        fixVerification: { ...fixRecord({ bypassReview: { status: 'reasoned', note: HOSTILE } }), invariant: HOSTILE },
+      })
+    );
+    expect(h2Lines(md)).not.toContain('## Injected');
+    expect(md.split('\n').filter((line) => line.startsWith('**Invariant:**'))).toHaveLength(1);
+    const rows = gateRows(md);
+    expect(rows).toHaveLength(5);
+    for (const row of rows) expect(cells(row)).toHaveLength(3);
+    const after = md.slice(md.indexOf('#### Fix Verification') + '#### Fix Verification'.length).split('\n').find((line) => /^#{1,6} /.test(line));
+    expect(after).toBe('## 3. Coverage');
   });
 });

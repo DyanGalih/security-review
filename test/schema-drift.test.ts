@@ -8,11 +8,13 @@ import {
   COVERAGE_OUTCOMES,
   CONFIDENCE_LEVELS,
   FINDING_FIELDS,
+  FIX_GATES,
+  FIX_GATE_STATUSES,
   REQUIRED_FRONTMATTER_FIELDS,
   REVIEW_TYPES,
   VERIFICATION_STATUSES,
 } from '../core/schema.js';
-import type { ConfidenceLevel, CoverageOutcome, ReviewType, VerificationStatus } from '../core/types.js';
+import type { ConfidenceLevel, CoverageOutcome, FixGate, FixGateStatus, ReviewType, VerificationStatus } from '../core/types.js';
 import { generateMarkdownReport } from '../core/generator.js';
 
 /**
@@ -274,5 +276,69 @@ describe('report schema drift', () => {
       audit: true, branch: true, staged: true, plan: true, tasks: true, followup: true, export: true, verify: true,
     };
     expect(Object.keys(exhaustive)).toHaveLength(REVIEW_TYPES.length);
+  });
+
+  it('registry fix-verification gates and statuses match the schema', () => {
+    expect(sectionRows('### Fix verification gates').map(firstField)).toEqual([...FIX_GATES]);
+    expect(sorted(sectionRows('### Fix verification statuses').map(firstField))).toEqual(sorted(FIX_GATE_STATUSES));
+    const row = sectionRows('## Finding-Level Fields').find((r) => firstField(r) === 'fixVerification');
+    expect(row, 'registry documents fixVerification').toBeDefined();
+  });
+
+  it('fix-verification types and rendered gate order match the schema', () => {
+    FIX_GATES satisfies readonly FixGate[];
+    FIX_GATE_STATUSES satisfies readonly FixGateStatus[];
+    const gates = Object.fromEntries(
+      [...FIX_GATES].reverse().map((gate) => [gate, { status: 'reasoned', note: 'n' }])
+    ) as Record<FixGate, { status: FixGateStatus; note: string }>;
+    const rendered = generateMarkdownReport({
+      findings: [
+        { id: 'SEC-001', title: 't', severity: 'LOW', category: 'A01', description: 'd', proposedFix: 'x', fixVerification: { invariant: 'i', gates } },
+      ],
+      coverage_complete: true,
+    });
+    const order = [...rendered.matchAll(/^\| (\w+) \| reasoned \|/gm)].map((m) => m[1]);
+    expect(order).toEqual([...FIX_GATES]);
+  });
+
+  it('review prompts define the fix-verification gates', () => {
+    const phrases = [
+      ...FIX_GATES.map((gate) => `\`${gate}\``),
+      ...FIX_GATE_STATUSES.map((status) => `\`${status}\``),
+      'invariant',
+      'another input class',
+      'sibling call sites',
+      'withheld',
+      'reporting-honesty',
+      'never compensates',
+      'directly written',
+      'only when `applicability` and `securityClosure`',
+    ];
+    for (const name of REVIEW_PROMPTS) {
+      expectPhrases(name, '## Fix Verification', phrases);
+      const body = promptSection(name, '## Fix Verification');
+      const positions = FIX_GATES.map((gate) => body.indexOf(`\`${gate}\`:`));
+      expect(positions.every((p) => p > -1), `${name} lists every gate`).toBe(true);
+      expect(positions, `${name} lists gates in schema order`).toEqual([...positions].sort((a, b) => a - b));
+    }
+  });
+
+  it('only the verification prompt may record an executed gate', () => {
+    for (const name of REVIEW_PROMPTS.filter((n) => n !== 'security-verify.md')) {
+      expectPhrases(name, '## Fix Verification', ['never record a gate as `executed`']);
+    }
+    expectPhrases('security-verify.md', '## Fix Verification', ['inside the Execution Sandbox', 'record no gate as `executed`', '`review_type` `verify`']);
+    for (const name of REVIEW_PROMPTS) expectPhrases(name, '## Fix Verification', ['the note is always required']);
+  });
+
+  it('audit template and export prompt carry fix verification', () => {
+    expect(read('commands/security-audit.md')).toContain('"fixVerification"');
+    expectPhrases('security-review-export.md', '#### 3.X.5 Remediation Guidance', [
+      '**Fix Verification**:',
+      'only together with',
+      'not recorded',
+      'never write a patch of its own',
+      'never record or change a gate status',
+    ]);
   });
 });

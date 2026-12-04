@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { isLegacyFinding, resolveCompleteness } from './findings.js';
-import { FindingItem, FindingsReport, FindingSeverity } from './types.js';
+import { hasProposedFix, isLegacyFinding, resolveCompleteness } from './findings.js';
+import { FIX_GATES } from './schema.js';
+import { FindingItem, FindingsReport, FindingSeverity, FixGateResult } from './types.js';
 
 export function computeReportStats(findings: FindingItem[]): {
   total: number;
@@ -137,6 +138,26 @@ function prose(title: string, text: string | undefined): string {
   return `#### ${title}\n${escapeBlockStarters(text)}\n\n`;
 }
 
+/**
+ * The fix-verification block of one finding, under the given heading line. Empty when the finding has
+ * neither a record nor a proposed fix; a proposed fix with no record states that none was recorded.
+ * Gates always render in schema order, and all finding text goes through the containment helpers.
+ */
+export function renderFixVerification(finding: FindingItem, heading: string): string {
+  const record = finding.fixVerification;
+  if (!record) {
+    return hasProposedFix(finding) ? `${heading}\n${NOT_RECORDED}\n\n` : '';
+  }
+  let md = `${heading}\n**Invariant:** ${inline(escapeBlockStarters(String(record.invariant ?? NOT_RECORDED)))}\n\n`;
+  md += `| Gate | Status | Note |\n|---|---|---|\n`;
+  for (const gate of FIX_GATES) {
+    // Callers other than the loader can pass an incomplete record; render the gap instead of throwing.
+    const result = record.gates?.[gate] as FixGateResult | undefined;
+    md += `| ${gate} | ${cell(String(result?.status ?? NOT_RECORDED))} | ${cell(String(result?.note ?? NOT_RECORDED))} |\n`;
+  }
+  return `${md}\n`;
+}
+
 export function generateMarkdownReport(report: FindingsReport): string {
   const stats = computeReportStats(report.findings);
   const dateStr = report.assessment_date || new Date().toISOString().split('T')[0];
@@ -268,9 +289,10 @@ export function generateMarkdownReport(report: FindingsReport): string {
 
       md += prose('Remediation', finding.remediation);
 
-      if (finding.proposedFix) {
-        md += `#### Proposed Fix\n${fenced(finding.proposedFix)}`;
+      if (hasProposedFix(finding)) {
+        md += `#### Proposed Fix\n${fenced(finding.proposedFix ?? '')}`;
       }
+      md += renderFixVerification(finding, '#### Fix Verification');
 
       if (finding.poc) {
         md += `#### Proof of Concept (PoC)\n${fenced(finding.poc.code, finding.poc.type || '')}`;

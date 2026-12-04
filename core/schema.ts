@@ -73,6 +73,7 @@ export const FINDING_FIELDS = [
   'impact',
   'remediation',
   'proposedFix',
+  'fixVerification',
   'verificationStatus',
   'confidence',
   'confidenceRationale',
@@ -82,6 +83,14 @@ export const FINDING_FIELDS = [
   'cvssVersion',
   'poc',
 ] as const;
+
+/** Fix-verification gates, in the order they are checked and rendered. */
+export const FIX_GATES = ['applicability', 'securityClosure', 'bypassReview', 'preservedBehavior', 'repositoryChecks'] as const;
+
+export const FIX_GATE_STATUSES = ['executed', 'reasoned', 'failed', 'not_done'] as const;
+
+/** Gates that must be `executed` or `reasoned` before a fix may be proposed. */
+export const FIX_GATES_REQUIRED_FOR_FIX = ['applicability', 'securityClosure'] as const;
 
 export const COVERAGE_FIELDS = ['surface', 'riskArea', 'outcome', 'evidence'] as const;
 
