@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -88,5 +89,31 @@ describe('packed CLI', () => {
     expect(failure?.stdout?.trimEnd().endsWith('**Completeness:** complete')).toBe(true);
     expect(failure?.stdout).not.toContain('[report gate]');
     expect(failure?.stderr).toContain('[report gate]: FAILED --fail-on high');
+  });
+
+  it('ships FIRST\'s licence notice with the ported CVSS scorer', async () => {
+    const license = await readFile(path.join(repoRoot, 'test/fixtures/cvss4/LICENSE'));
+    // The committed copy must be FIRST's LICENSE at the pinned commit, byte for byte.
+    const blob = createHash('sha1').update(`blob ${license.length}\0`).update(license).digest('hex');
+    expect(blob).toBe('2414303531f03f8f1ecb6e3217e7303ee376f0b0');
+    const pin = JSON.parse(await readFile(path.join(repoRoot, 'test/fixtures/cvss4/reference-pin.json'), 'utf8')) as {
+      files: { LICENSE: { sha256: string } };
+    };
+    expect(createHash('sha256').update(license).digest('hex')).toBe(pin.files.LICENSE.sha256);
+
+    const notice = license.toString('utf8').trimEnd();
+    const ported = 'Ported from https://github.com/FIRSTdotorg/cvss-v4-calculator at c5b0d409ae9f57c44264c6ce5f27d89298e1d32a';
+    for (const rel of ['dist/core/cvss.js', 'dist/core/cvss-lookup.js', 'docs/third-party-notices.md']) {
+      expect(packedFiles, rel).toContain(rel);
+      const text = await readFile(path.join(tmp, 'package', rel), 'utf8');
+      expect(text.includes(notice), `${rel} carries the full notice`).toBe(true);
+      if (rel.startsWith('dist/')) expect(text.includes(ported), `${rel} names the port's source`).toBe(true);
+    }
+    expect(await readFile(path.join(tmp, 'package', 'docs/third-party-notices.md'), 'utf8')).toContain('c5b0d409ae9f57c44264c6ce5f27d89298e1d32a');
+  });
+
+  it('scores a CVSS 4.0 vector from the packed install', async () => {
+    const { stdout } = await run(binPath, ['cvss', 'CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N', '--json']);
+    expect(JSON.parse(stdout)).toMatchObject({ score: 9.3, rating: 'Critical', macroVector: '000200' });
   });
 });
