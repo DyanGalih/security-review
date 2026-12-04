@@ -216,14 +216,31 @@ describe('fixVerification loader rules', () => {
     expect(errors[0]).toContain('bypassReview');
   });
 
-  it('accepts an executed gate without a note', () => {
-    expect(errorsOf([{ ...fixed, fixVerification: record({ repositoryChecks: { status: 'executed' } }) }])).toEqual([]);
+  it('accepts an executed gate with a note in a verify or export report', () => {
+    const executed = record({ repositoryChecks: { status: 'executed', note: 'npm test: 120 passed' } });
+    for (const reviewType of ['verify', 'export']) {
+      expect(errorsOf({ review_type: reviewType, findings: [{ ...fixed, fixVerification: executed }] })).toEqual([]);
+    }
   });
 
-  it('accepts a null note on an executed gate and rejects a non-string note', () => {
-    expect(errorsOf([{ ...fixed, fixVerification: record({ repositoryChecks: { status: 'executed', note: null } }) }])).toEqual([]);
-    const errors = errorsOf([{ ...fixed, fixVerification: record({ repositoryChecks: { status: 'executed', note: 5 } }) }]);
-    expect(errors).toEqual([expect.stringContaining('repositoryChecks.note')]);
+  it('rejects an executed gate in a report that cannot run checks, or with no review type', () => {
+    const executed = record({ securityClosure: { status: 'executed', note: 'ran it' } });
+    for (const raw of [
+      { review_type: 'audit', findings: [{ ...fixed, fixVerification: executed }] },
+      { review_type: 'branch', findings: [{ ...fixed, fixVerification: executed }] },
+      [{ ...fixed, fixVerification: executed }],
+    ]) {
+      expect(errorsOf(raw)).toEqual([expect.stringContaining('securityClosure is executed, but only a verify or export report')]);
+    }
+  });
+
+  it('requires a note on every gate, including executed', () => {
+    for (const note of [undefined, null, '  ']) {
+      const errors = errorsOf({ review_type: 'verify', findings: [{ ...fixed, fixVerification: record({ repositoryChecks: { status: 'executed', note } }) }] });
+      expect(errors).toEqual([expect.stringContaining('repositoryChecks.note is required')]);
+    }
+    const errors = errorsOf({ review_type: 'verify', findings: [{ ...fixed, fixVerification: record({ repositoryChecks: { status: 'executed', note: 5 } }) }] });
+    expect(errors).toEqual([expect.stringContaining('repositoryChecks.note must be a string')]);
   });
 
   it('rejects a proposed fix that is not a string instead of dropping it', () => {
@@ -244,7 +261,7 @@ describe('fixVerification loader rules', () => {
   });
 
   it('rejects an unknown gate key', () => {
-    const errors = errorsOf([{ ...fixed, fixVerification: record({ vibes: { status: 'executed' } }) }]);
+    const errors = errorsOf([{ ...fixed, fixVerification: record({ vibes: { status: 'reasoned', note: 'n' } }) }]);
     expect(errors).toHaveLength(1);
     expect(errors[0]).toContain('vibes');
   });
@@ -310,6 +327,18 @@ describe('fixVerification loader rules', () => {
   it('accepts a withheld fix: a record with a failed gate and no proposed fix', () => {
     const withheld = { ...fullFinding, fixVerification: record({ bypassReview: { status: 'failed', note: 'array input' } }) };
     expect(errorsOf([withheld])).toEqual([]);
+  });
+
+  it('applies the required-gates rule to a legacy finding that carries a record', () => {
+    const legacy = {
+      ...legacyFinding,
+      proposedFix: 'app.use(requireAuth);',
+      fixVerification: record({ applicability: { status: 'not_done', note: 'n' }, securityClosure: { status: 'not_done', note: 'n' } }),
+    };
+    const errors = errorsOf([legacy]);
+    expect(errors).toHaveLength(2);
+    expect(errors.join('\n')).toContain('applicability');
+    expect(errors.join('\n')).toContain('securityClosure');
   });
 
   it('accepts a legacy finding with a proposed fix and warns once about fixVerification', () => {

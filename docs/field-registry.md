@@ -119,16 +119,16 @@ Each entry of the `findings` array in findings JSON (the input to `security-revi
 
 ### Fix verification statuses
 
-Each gate is `{ status, note }`. `note` is required unless the status is `executed`.
+Each gate is `{ status, note }`. `note` is always required; for `executed` it names the check that was run and its result.
 
 | Status | Meaning |
 |---|---|
-| `executed` | The check was run. Only `/sr-verify` records it, and only for a check run inside its Execution Sandbox. |
+| `executed` | The check was run. Only `/sr-verify` records it, and only for a check run inside its Execution Sandbox. The loader accepts it only when `review_type` is `verify`, or `export` (which copies records unchanged). |
 | `reasoned` | Established from source without running anything. |
 | `failed` | The fix does not hold. A finding with a failed gate must not carry `proposedFix`: the fix is withheld. |
 | `not_done` | Not assessed; the note names the gap. |
 
-A proposed fix (a `proposedFix` with at least one non-whitespace character) on a non-legacy finding requires `fixVerification`, with `applicability` and `securityClosure` each `executed` or `reasoned`. `fixVerification` without `proposedFix` records a withheld fix.
+A proposed fix (a `proposedFix` with at least one non-whitespace character) on a non-legacy finding requires `fixVerification`. Whenever a finding with a proposed fix carries `fixVerification`, legacy or not, `applicability` and `securityClosure` must each be `executed` or `reasoned`. `fixVerification` without `proposedFix` records a withheld fix.
 
 ## Coverage Entry Fields
 

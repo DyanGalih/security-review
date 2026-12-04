@@ -153,7 +153,7 @@ export function renderFixVerification(finding: FindingItem, heading: string): st
   for (const gate of FIX_GATES) {
     // Callers other than the loader can pass an incomplete record; render the gap instead of throwing.
     const result = record.gates?.[gate] as FixGateResult | undefined;
-    md += `| ${gate} | ${cell(String(result?.status ?? NOT_RECORDED))} | ${cell(String(result?.note ?? ''))} |\n`;
+    md += `| ${gate} | ${cell(String(result?.status ?? NOT_RECORDED))} | ${cell(String(result?.note ?? NOT_RECORDED))} |\n`;
   }
   return `${md}\n`;
 }

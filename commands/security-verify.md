@@ -170,7 +170,7 @@ Then record each gate in `fixVerification.gates`, in this order. A later gate ne
 4. `preservedBehavior`: legitimate callers of the changed code keep the behaviour they rely on.
 5. `repositoryChecks`: the repository's own tests, type checks, and linters pass with the patch applied.
 
-Each gate has a `status` and a `note`. The note is required unless the status is `executed`.
+Each gate has a `status` and a `note`, and the note is always required. For `executed`, the note names the check you ran and its result.
 
 - `executed`: you ran the check.
 - `reasoned`: you established it from source without running anything; the note gives the reasoning.
@@ -185,7 +185,7 @@ A code patch anywhere in a directly written Markdown report, including under a r
 
 Recording a gate as `executed` without running it is a reporting-honesty violation.
 
-Record a gate as `executed` only when you ran its check inside the Execution Sandbox defined above. Without a sandbox that meets those rules, record no gate as `executed`; use `reasoned` or `not_done`.
+Record a gate as `executed` only when you ran its check inside the Execution Sandbox defined above. Without a sandbox that meets those rules, record no gate as `executed`; use `reasoned` or `not_done`. Findings JSON that records an `executed` gate must have `review_type` `verify`; the CLI rejects `executed` in any other review type except `export`, which copies records unchanged.
 
 ## Coverage Ledger
 

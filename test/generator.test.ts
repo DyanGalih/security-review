@@ -476,7 +476,7 @@ describe('Fix Verification rendering', () => {
     const broken = { invariant: 7, gates: { applicability: { status: 3, note: {} } } } as unknown as FixVerification;
     const md = render(fixFinding({ fixVerification: broken }));
     expect(md).toContain('| applicability | 3 |');
-    expect(md).toContain('| repositoryChecks | not recorded |  |');
+    expect(md).toContain('| repositoryChecks | not recorded | not recorded |');
   });
 
   it('omits the subsection when there is neither a fix nor a record', () => {

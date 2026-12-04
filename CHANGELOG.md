@@ -6,6 +6,7 @@
   - **Behaviour change (validation):** a non-legacy finding with a proposed fix and no `fixVerification` now fails validation in `report`, `tasks`, and `sdd propose`. Legacy findings still load; their fix verification renders as `not recorded` with one warning.
   - Findings JSON accepts `fixVerification`: the invariant the fix enforces and a status with a note for five ordered gates (`applicability`, `securityClosure`, `bypassReview`, `preservedBehavior`, `repositoryChecks`).
   - A finding with a `failed` gate must not carry `proposedFix`; the fix is withheld and the failed gate is shown.
+  - Every gate needs a note. A gate may be `executed` only in a report whose `review_type` is `verify` (or `export`, which copies records unchanged).
   - Reports and the `sdd propose` design render a `Fix Verification` block. A whitespace-only `proposedFix` is no longer rendered as an empty patch.
   - `sr-audit`, `sr-staged`, `sr-branch`, and `sr-verify` gained a Fix Verification section; only `sr-verify` may record a gate as `executed`, and only inside its sandbox. `sr-export` copies a patch only together with its record.
   - Re-run `security-review init` to refresh installed prompts.

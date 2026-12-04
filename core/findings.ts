@@ -61,7 +61,15 @@ export function hasProposedFix(finding: { proposedFix?: unknown }): boolean {
   return isNonEmptyString(finding.proposedFix);
 }
 
-function validateFixVerification(finding: Record<string, unknown>, label: string, errors: string[]): void {
+/** Review types whose findings may carry an `executed` gate: verify runs checks in its sandbox; export copies records unchanged. */
+const EXECUTING_REVIEW_TYPES = ['verify', 'export'] as const;
+
+function validateFixVerification(
+  finding: Record<string, unknown>,
+  label: string,
+  errors: string[],
+  reviewType: unknown
+): void {
   const record = finding.fixVerification;
   const hasFix = hasProposedFix(finding);
   const legacy = isLegacyFinding(finding);
@@ -113,19 +121,24 @@ function validateFixVerification(finding: Record<string, unknown>, label: string
     }
     if (entry.note !== undefined && entry.note !== null && typeof entry.note !== 'string') {
       errors.push(`${where}.note must be a string`);
-    } else if (entry.status !== 'executed' && !isNonEmptyString(entry.note)) {
-      errors.push(`${where}.note is required when status is ${entry.status}`);
+    } else if (!isNonEmptyString(entry.note)) {
+      errors.push(`${where}.note is required`);
+    }
+    // Only a review that can run checks may claim one ran; the prompts alone cannot enforce that.
+    if (entry.status === 'executed' && !oneOf(EXECUTING_REVIEW_TYPES, reviewType)) {
+      const actual = reviewType === undefined ? 'absent' : JSON.stringify(reviewType);
+      errors.push(`${where} is executed, but only a verify or export report may record executed (review_type is ${actual})`);
     }
     if (!hasFix) continue;
     if (entry.status === 'failed') {
       errors.push(`${where} failed, so proposedFix must be withheld`);
-    } else if (!legacy && oneOf(FIX_GATES_REQUIRED_FOR_FIX, gate) && entry.status === 'not_done') {
+    } else if (oneOf(FIX_GATES_REQUIRED_FOR_FIX, gate) && entry.status === 'not_done') {
       errors.push(`${where} must be executed or reasoned when proposedFix is present`);
     }
   }
 }
 
-function validateFinding(finding: Record<string, unknown>, label: string, errors: string[]): void {
+function validateFinding(finding: Record<string, unknown>, label: string, errors: string[], reviewType: unknown): void {
   if (!isNonEmptyString(finding.id)) {
     errors.push(`${label}: id is required`);
   }
@@ -164,7 +177,7 @@ function validateFinding(finding: Record<string, unknown>, label: string, errors
     errors.push(`${label}: verificationStatus must be one of ${VERIFICATION_STATUSES.join(', ')}`);
   }
 
-  validateFixVerification(finding, label, errors);
+  validateFixVerification(finding, label, errors, reviewType);
 
   if (isLegacyFinding(finding)) return;
 
@@ -270,7 +283,7 @@ export function parseFindingsReport(raw: string): ParsedFindings {
       for (const field of CLOSURE_FINDING_FIELDS) legacyMissing.add(field);
       if (hasProposedFix(finding) && finding.fixVerification === undefined) legacyMissing.add('fixVerification');
     }
-    validateFinding(finding, label, errors);
+    validateFinding(finding, label, errors, base.review_type);
   });
 
   validateCoverage(base.coverage, errors);

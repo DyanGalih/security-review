@@ -82,7 +82,7 @@ export type FixGateStatus = (typeof FIX_GATE_STATUSES)[number];
 
 export interface FixGateResult {
   status: FixGateStatus;
-  /** Required unless the status is `executed`. */
+  /** Always required; for `executed`, the check that was run and its result. */
   note?: string;
 }
 

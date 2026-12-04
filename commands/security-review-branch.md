@@ -104,7 +104,7 @@ Then record each gate in `fixVerification.gates`, in this order. A later gate ne
 4. `preservedBehavior`: legitimate callers of the changed code keep the behaviour they rely on.
 5. `repositoryChecks`: the repository's own tests, type checks, and linters pass with the patch applied.
 
-Each gate has a `status` and a `note`. The note is required unless the status is `executed`.
+Each gate has a `status` and a `note`, and the note is always required. For `executed`, the note names the check you ran and its result.
 
 - `executed`: you ran the check.
 - `reasoned`: you established it from source without running anything; the note gives the reasoning.

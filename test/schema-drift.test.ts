@@ -327,7 +327,8 @@ describe('report schema drift', () => {
     for (const name of REVIEW_PROMPTS.filter((n) => n !== 'security-verify.md')) {
       expectPhrases(name, '## Fix Verification', ['never record a gate as `executed`']);
     }
-    expectPhrases('security-verify.md', '## Fix Verification', ['inside the Execution Sandbox', 'record no gate as `executed`']);
+    expectPhrases('security-verify.md', '## Fix Verification', ['inside the Execution Sandbox', 'record no gate as `executed`', '`review_type` `verify`']);
+    for (const name of REVIEW_PROMPTS) expectPhrases(name, '## Fix Verification', ['the note is always required']);
   });
 
   it('audit template and export prompt carry fix verification', () => {
