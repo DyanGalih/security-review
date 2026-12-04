@@ -180,6 +180,25 @@ describe('CLI findings loading contract', () => {
       }
     });
 
+    it('takes no help or version shortcut in a gated run, whatever position the flag is in', async () => {
+      const input = write([{ id: 'SEC-1', severity: 'HIGH', ...base }]);
+      await runCli(['report', '--input', input, '--output', path.join(tmpDir, '-v'), '--fail-on', 'high']);
+      expect(process.exitCode).toBe(2);
+      expect(fs.existsSync(path.join(tmpDir, '-v'))).toBe(true);
+
+      await expect(runCli(['report', '--input', input, '--output', out(), '--fail-on', 'bogus', '-v'])).rejects.toThrow('process.exit(1)');
+      expect(fs.existsSync(out())).toBe(false);
+    });
+
+    it('requires --input with --fail-on', async () => {
+      fs.writeFileSync(path.join(tmpDir, 'findings.json'), JSON.stringify({ findings: [], coverage_complete: true }));
+      const cwd = vi.spyOn(process, 'cwd').mockReturnValue(tmpDir);
+      await expect(runCli(['report', '--output', out(), '--fail-on', 'high'])).rejects.toThrow('process.exit(1)');
+      cwd.mockRestore();
+      expect(stderr.some((line) => line.includes('--fail-on requires --input'))).toBe(true);
+      expect(fs.existsSync(out())).toBe(false);
+    });
+
     it('still prints help for report --help', async () => {
       await runCli(['report', '--help']);
       expect(vi.mocked(console.log).mock.calls.flat().join(' ')).toContain('Security Review CLI & Agent Toolkit');

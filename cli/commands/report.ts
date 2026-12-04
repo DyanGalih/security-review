@@ -21,6 +21,12 @@ export async function executeReportCommand(options: ReportCommandOptions): Promi
     console.error(`[report error]: --fail-on must be one of ${allowed}`);
     process.exit(1);
   }
+  // Without --input the loader picks a findings file already in the workspace, which a pull request
+  // can replace; a gate must read the file the job names.
+  if (threshold && !options.input) {
+    console.error('[report error]: --fail-on requires --input');
+    process.exit(1);
+  }
 
   const parsed = loadFindingsForCli(options.input, 'report');
   const reportData: FindingsReport = {

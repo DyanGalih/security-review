@@ -55,9 +55,10 @@ Commands:
 }
 
 export async function runCli(args: string[]): Promise<void> {
-  // The value after --fail-on is a threshold, never a global flag: `--fail-on -v` must reach the
-  // threshold check and exit 1, not print the version and exit 0.
-  const globalArgs = args.filter((_, i) => args[i - 1] !== '--fail-on');
+  // A gated run never takes the help/version shortcut: a `-v` or `--help` anywhere in it (as the
+  // --fail-on value or any other option's value) must not end the run with exit 0 and no gate.
+  const gated = args.some((arg) => arg === '--fail-on' || arg.startsWith('--fail-on='));
+  const globalArgs = gated ? [] : args;
   if (args.length === 0 || globalArgs.includes('-h') || globalArgs.includes('--help') || args[0] === 'help') {
     printHelp();
     return;

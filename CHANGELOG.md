@@ -4,7 +4,7 @@
 
 - **Opt-in severity gate for CI** (change `ci-gate`):
   - `report --fail-on <critical|high|medium|low|informational>` writes the report, then exits `2` when a finding is at or above the threshold. Every finding counts, whatever its `verificationStatus`.
-  - `--fail-on=<severity>` is accepted. An unknown or missing value, or a repeated `--fail-on`, exits `1` before anything is written; there is no default threshold.
+  - `--fail-on=<severity>` is accepted. `--fail-on` requires `--input`. An unknown or missing value, a missing `--input`, or a repeated `--fail-on` exits `1` before anything is written; there is no default threshold. In a gated run, `-h`, `-v`, `--help`, and `--version` are never treated as global flags.
   - With the flag, one stderr line states the result, the open `needs_follow_up` coverage count, and incomplete coverage.
   - New exit code `2`, returned only with `--fail-on`. Without the flag, behaviour and exit codes are unchanged. See the Exit codes section of `docs/cli-reference.md`.
 
