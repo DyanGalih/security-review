@@ -2,6 +2,7 @@ import { executeDiffCommand } from './commands/diff.js';
 import { executeScanCommand } from './commands/scan.js';
 import { executeValidateCommand } from './commands/validate.js';
 import { executeSyncHeadersCommand } from './commands/sync-headers.js';
+import { executeCvssCommand } from './commands/cvss.js';
 import { executeReportCommand } from './commands/report.js';
 import { executeTasksCommand } from './commands/tasks.js';
 import { executeSddStatusCommand, executeSddProposeCommand } from './commands/sdd.js';
@@ -42,6 +43,9 @@ Commands:
 
   validate <file> [--json]
     Validates report YAML frontmatter against field-registry specifications.
+
+  cvss <vector> [--json]
+    Scores a CVSS 4.0 vector with FIRST's reference algorithm: score, rating, and nomenclature.
 
   sync-headers [--docs <dir>] [--index <path>] [--dry-run]
     Scans and indexes report frontmatters into a managed memory section.
@@ -206,6 +210,11 @@ export async function runCli(args: string[]): Promise<void> {
       const indexFile = indexIdx !== -1 && rest[indexIdx + 1] ? rest[indexIdx + 1] : undefined;
       const dryRun = rest.includes('--dry-run');
       await executeSyncHeadersCommand({ docsDir, indexFile, dryRun });
+      break;
+    }
+
+    case 'cvss': {
+      executeCvssCommand(rest);
       break;
     }
 

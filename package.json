@@ -31,7 +31,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "tsc --noEmit && tsc -p tsconfig.test.json",
-    "cli": "tsx cli/index.ts"
+    "cli": "tsx cli/index.ts",
+    "cvss:recheck": "tsx test/fixtures/cvss4/recheck.ts"
   },
   "keywords": [
     "security",
