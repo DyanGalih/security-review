@@ -240,6 +240,7 @@ describe('report schema drift', () => {
       'unscoped package name',
       'hasBin',
       'more than one invocation',
+      '`npx`-only alias',
       'writes it',
       'reads it',
       'Coverage Ledger',
