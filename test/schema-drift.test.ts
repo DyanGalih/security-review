@@ -230,6 +230,8 @@ describe('report schema drift', () => {
       '--include=dev',
       'still on disk',
       'restored cache',
+      "Plug'n'Play",
+      'YARN_NODE_LINKER',
       'writes it',
       'reads it',
       'Coverage Ledger',
