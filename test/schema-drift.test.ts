@@ -244,6 +244,7 @@ describe('report schema drift', () => {
       'even with a version tag',
       'anywhere before a',
       'does not stop a fetch',
+      'npm alias',
       'writes it',
       'reads it',
       'Coverage Ledger',
