@@ -241,6 +241,8 @@ describe('report schema drift', () => {
       'hasBin',
       'more than one invocation',
       '`npx`-only alias',
+      'even with a version tag',
+      'anywhere before a',
       'writes it',
       'reads it',
       'Coverage Ledger',
