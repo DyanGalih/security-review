@@ -199,6 +199,12 @@ describe('CLI findings loading contract', () => {
       expect(fs.existsSync(out())).toBe(false);
     });
 
+    it('treats an option given as the --input value as a missing input', async () => {
+      await expect(runCli(['report', '--input', '--fail-on', 'high', '--output', out()])).rejects.toThrow('process.exit(1)');
+      expect(stderr.some((line) => line.includes('--fail-on requires --input <file>'))).toBe(true);
+      expect(fs.existsSync(out())).toBe(false);
+    });
+
     it('still prints help for report --help', async () => {
       await runCli(['report', '--help']);
       expect(vi.mocked(console.log).mock.calls.flat().join(' ')).toContain('Security Review CLI & Agent Toolkit');

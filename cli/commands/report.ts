@@ -22,9 +22,11 @@ export async function executeReportCommand(options: ReportCommandOptions): Promi
     process.exit(1);
   }
   // Without --input the loader picks a findings file already in the workspace, which a pull request
-  // can replace; a gate must read the file the job names.
-  if (threshold && !options.input) {
-    console.error('[report error]: --fail-on requires --input');
+  // can replace; a gate must read the file the job names. An option in the value's place (an empty,
+  // unquoted CI variable: `--input --fail-on high`) is a missing value, not a file name; `-` is stdin.
+  const input = options.input;
+  if (threshold && (!input || (input.startsWith('-') && input !== '-'))) {
+    console.error('[report error]: --fail-on requires --input <file>');
     process.exit(1);
   }
 
