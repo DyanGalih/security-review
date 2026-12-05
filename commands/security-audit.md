@@ -583,6 +583,7 @@ Check for:
 
 ### CVSS Version Handling
 - Prefer CVSS 4.0 for newly assessed findings. Preserve an imported CVSS 3.1 score or vector only with its explicit version; do not silently convert or relabel it as 4.0.
+- For a CVSS 4.0 finding, write `cvssVector` and `cvssVersion` `4.0`, and set `cvssScore` to only the number on the `Score:` line that `security-review cvss <vector>` prints (for example `9.3`, not the rating after it); never compute a CVSS 4.0 score yourself. The CLI recomputes it from the vector and rejects a mismatch.
 - State the version next to each score/vector and derive severity using that version's scoring rubric. If the version or vector is unknown, mark the score unverified instead of guessing.
 
 Only claim a standard mapping, dependency version, CVE, or reference link when it is verified from repository evidence or an authoritative source available during the review. Otherwise mark it `unverified` or `not assessed`; never fabricate identifiers, versions, links, or scanner results.
@@ -648,7 +649,8 @@ field_summaries:
   location: "Artifact or code path and line number supporting the finding (path/to/artifact:line)."
   owasp_category: "OWASP Top 10 2025 category for this finding (AXX:2025-Name)."
   cwe: "Common Weakness Enumeration identifier with short name (CWE-NNN: Name)."
-  cvss_score: "Versioned CVSS score or vector; new assessments prefer CVSS 4.0. Preserve explicitly versioned historical CVSS 3.1 values."
+  cvss_score: "Versioned CVSS score; a CVSS 4.0 score is computed from cvss_vector when one is given, and kept as supplied without one. Preserve explicitly versioned historical CVSS 3.1 values."
+  cvss_vector: "CVSS vector for the finding; for 4.0 the CLI computes the score from it (JSON key cvssVector)."
   security_task: "Security task ID for backlog tracking and remediation follow-up (TASK-SEC-NNN). Supports legacy spec_kit_task as alias."
 ---
 ````
@@ -698,7 +700,7 @@ Produce a comprehensive **SECURITY REVIEW REPORT** with the following structure:
 
 **Finding ID:** SEC-001
 **Severity:** [Critical/High/Medium/Low/Informational]
-**CVSS Score:** [Score, e.g., 9.8 (Critical)]
+**CVSS Score:** [Score, e.g., 9.8 (Critical)] (from `security-review cvss`)
 **Location:** `path/to/file:line`
 **Evidence Provenance:** tested | statically-reviewed | source-reported | unverified | not-assessed (`tested` only for a reproduction run through `/sr-verify`; this audit does not execute target code)
 **OWASP Category:** [A01:2025-Broken Access Control, etc.]
@@ -1024,7 +1026,8 @@ If the user requested JSON findings output or token-optimized hybrid mode (e.g.,
       "cwe": "<CWE-ID>",
       "asvs": "<version-qualified ASVS identifier>",
       "mitre": "<ATT&CK technique>",
-      "cvssScore": "<score or vector>",
+      "cvssVector": "CVSS:4.0/…",
+      "cvssScore": "<the number from security-review cvss, e.g. 9.3>",
       "cvssVersion": "4.0",
       "file": "<path/to/file>",
       "lineRange": "<start-end>",

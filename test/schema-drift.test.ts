@@ -269,6 +269,12 @@ describe('report schema drift', () => {
       'bun create',
     ]);
 
+    const cvssInstruction = ['security-review cvss', 'never compute a CVSS 4.0 score yourself', 'cvssVector'];
+    expectPhrases('security-audit.md', '### CVSS Version Handling', cvssInstruction);
+    expectPhrases('security-review-staged.md', '## Output Format', cvssInstruction);
+    expectPhrases('security-review-branch.md', '## Output Format', cvssInstruction);
+    expectPhrases('security-review-export.md', '## 3. TECHNICAL FINDINGS', ['never compute one']);
+
     expectPhrases('security-verify.md', '### Execution Sandbox', [
       'no external network',
       'empty allow-listed environment',

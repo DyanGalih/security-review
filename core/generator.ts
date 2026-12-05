@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { hasProposedFix, isLegacyFinding, resolveCompleteness } from './findings.js';
+import { scoreFindingVector } from './finding-cvss.js';
 import { FIX_GATES } from './schema.js';
 import { FindingItem, FindingsReport, FindingSeverity, FixGateResult } from './types.js';
 
@@ -267,7 +268,13 @@ export function generateMarkdownReport(report: FindingsReport): string {
         md += `- **ASVS Requirement:** ${inline(finding.asvs)}${findingAsvsVersion ? ` (ASVS ${findingAsvsVersion})` : ''}\n`;
       }
       if (finding.mitre) md += `- **MITRE ATT&CK:** ${inline(finding.mitre)}\n`;
-      if (finding.cvssScore) md += `- **CVSS ${inline(finding.cvssVersion ?? 'unversioned')} Score:** ${inline(finding.cvssScore)}\n`;
+      const scoredCvss = finding.cvssVersion === '4.0' && finding.cvssVector ? scoreFindingVector(finding.cvssVector) : undefined;
+      if (scoredCvss?.ok) {
+        md += `- **CVSS 4.0 Score:** ${inline(scoredCvss.score)} (${inline(scoredCvss.rating)}, ${inline(scoredCvss.nomenclature)})\n`;
+      } else if (finding.cvssScore) {
+        md += `- **CVSS ${inline(finding.cvssVersion ?? 'unversioned')} Score:** ${inline(finding.cvssScore)}\n`;
+      }
+      if (typeof finding.cvssVector === 'string' && finding.cvssVector) md += `- **CVSS Vector:** ${inline(finding.cvssVector)}\n`;
       if (finding.file) {
         md += `- **Location:** \`${inline(finding.file)}${finding.lineRange ? `:${inline(finding.lineRange)}` : ''}\`\n`;
       }
