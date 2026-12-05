@@ -267,6 +267,8 @@ describe('report schema drift', () => {
       'though `bun create` itself never reads `.env`',
       'record a template that `.bun-create` would supply `needs_follow_up`',
       'covers only where the template comes from',
+      'but not its `package-lock.json`',
+      '`[env] file = false`',
       '**Explicit versions.**',
       'own locked version equals the version or satisfies the range',
       'an explicit version the explicit-version rule does not settle as local',

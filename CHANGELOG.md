@@ -3,8 +3,8 @@
 ## Unreleased
 
 - **Package-runner check refinements** (change `runner-check-refinements`):
-  - A local `bun create` template's `not_applicable` now covers only where the template comes from. Unless the run passes `--no-install`, the dependencies the template's own `package.json` lists are judged like any other committed manifest's.
-  - A `bun create` template is also local when `BUN_CREATE_DIR` is set for the run, like any other environment setting, to a directory committed in the repository and the template is committed there. A `.env` file counts only when something loads it into that environment, such as `bun run`. When the files show `BUN_CREATE_DIR` set to a directory they cannot settle, a template `.bun-create` would supply is `needs_follow_up`.
+  - A local `bun create` template's `not_applicable` now covers only where the template comes from. Unless the run passes `--no-install`, the dependencies the template's own `package.json` lists are judged as that install resolves them: Bun copies a template's `bun.lock` or `bun.lockb` but not its other lockfiles, so they are otherwise unlocked.
+  - A `bun create` template is also local when `BUN_CREATE_DIR` is set for the run, like any other environment setting, to a directory committed in the repository and the template is committed there. A `.env` file counts only when something loads it into that environment, such as `bun run` (not with `--no-env-file` or a `bunfig.toml` that sets `env = false`). When the files show `BUN_CREATE_DIR` set to a directory they cannot settle, a template `.bun-create` would supply is `needs_follow_up`.
   - An exact version or range for `npx`, `npm exec`, `npm x`, and the mapped `npm init` and `npm create` name runs the locked copy when the declared package's own locked version matches, under the locked-name rules. Tags, mismatches, unlocked names, and `bunx` versions stay fetched.
   - Prompt text only: no findings-schema or CLI change. Re-run `security-review init` to refresh installed prompts.
 - **Package-runner check covers create forms** (change `runner-check-followups`):
