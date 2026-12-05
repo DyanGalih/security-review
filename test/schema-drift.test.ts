@@ -261,6 +261,7 @@ describe('report schema drift', () => {
       'reads one `-p` or `--package` option',
       'neither do `.npmrc` settings',
       'Yarn 2 or later also keep',
+      'keeps `create` and `@scope/create` as they are',
       "whatever the repository's registry configuration",
     ]);
     expectPhrases('security-audit.md', '### A03:2025 - Software Supply Chain Failures', [
