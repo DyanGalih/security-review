@@ -269,6 +269,7 @@ describe('report schema drift', () => {
       'covers only where the template comes from',
       'but not its `package-lock.json`',
       '`[env] file = false`',
+      "only `bun run`'s automatic loading would supply",
       '**Explicit versions.**',
       'own locked version equals the version or satisfies the range',
       'an explicit version the explicit-version rule does not settle as local',
