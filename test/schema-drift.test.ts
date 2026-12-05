@@ -257,6 +257,8 @@ describe('report schema drift', () => {
       '@scope/create-',
       '.bun-create/',
       'alone does not leave devDependencies out',
+      'another package that provides a binary of that name',
+      '`--package` option to `yarn dlx`',
     ]);
     expectPhrases('security-audit.md', '### A03:2025 - Software Supply Chain Failures', [
       'Family Sweep',
