@@ -259,6 +259,9 @@ describe('report schema drift', () => {
       'alone does not leave devDependencies out',
       'another package that provides a binary of that name',
       '`--package` option to `yarn dlx`',
+      'neither do `.npmrc` settings',
+      'Yarn 2 or later also keep',
+      "whatever the repository's registry configuration",
     ]);
     expectPhrases('security-audit.md', '### A03:2025 - Software Supply Chain Failures', [
       'Family Sweep',
