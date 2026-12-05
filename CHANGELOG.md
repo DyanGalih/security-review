@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **CVSS 4.0 scores computed from findings' vectors** (change `cvss-findings`):
+  - Findings gain an optional `cvssVector`. `cvssVersion` is now required with `cvssScore` or `cvssVector`, and a vector must start with `CVSS:<cvssVersion>/`.
+  - For a 4.0 finding with a vector, the findings loader scores the vector and sets `cvssScore` to the computed score with one decimal. Loading fails when the vector is invalid (the error never repeats it), when a supplied `cvssScore` differs from the computed one (compared as numbers, so `10` matches `10.0`), or when the computed rating is above the finding's severity; a rating below the severity is a warning. CVSS 3.1 values are kept as supplied.
+  - A 4.0 vector stored in `cvssScore` with no `cvssVector` is read as the vector and scored, with one warning giving the number of findings migrated. A malformed value there is not a vector: it is left as it is, with no error or warning. A plain 4.0 score without a vector is unchanged.
+  - The report shows a scored 4.0 finding as `**CVSS 4.0 Score:** 9.3 (Critical, CVSS-B)` and adds a `**CVSS Vector:**` line for any finding with a vector.
+  - `sr-audit`, `sr-staged`, and `sr-branch` tell the agent to write the vector and copy the score printed by `security-review cvss`, never computing a 4.0 score itself; `sr-export` takes the score from the report. Re-run `security-review init` to refresh installed prompts.
 - **Family sweeps in full audits** (change `discovery-sweeps`):
   - `sr-audit` gains a Family Sweep section: after each filed finding, the agent checks the rest of its family (other callers of the same sink or helper, the same entry through other routes, methods, versions, aliases, and batch or admin paths, and the same kind of sink elsewhere) and maps which component writes and which reads each shared field that crosses a trust boundary.
   - Each family is swept at most once per audit, and findings a sweep files never start another sweep; families left unswept are listed as coverage caveats. Sweeps stay inside the audit's resolved scope: a file, directory, or diff audit sweeps only that scope and says so in its coverage caveats.
@@ -12,7 +18,6 @@
   - New command `security-review cvss <vector> [--json]` prints the CVSS 4.0 score, rating, and nomenclature of a vector, or exits `1` with the reason when the vector is invalid.
   - The scorer (`core/cvss.ts`, `core/cvss-lookup.ts`) is a port of FIRST's reference calculator at commit `c5b0d409ae9f57c44264c6ce5f27d89298e1d32a` (BSD-2-Clause; notice in `docs/third-party-notices.md`). It matches the reference on every Base-only vector, a stratified set, and, in a hand-run proof, every effective metric combination.
   - Vector syntax is strict: specification order, all Base metrics, no repeats. FIRST's calculator page is laxer.
-  - Findings are not scored yet; that is change `cvss-findings`.
 
 - **Opt-in severity gate for CI** (change `ci-gate`):
   - `report --fail-on <critical|high|medium|low|informational>` writes the report, then exits `2` when a finding is at or above the threshold. Every finding counts, whatever its `verificationStatus`.

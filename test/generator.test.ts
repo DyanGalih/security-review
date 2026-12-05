@@ -162,6 +162,23 @@ describe('Core Findings Generator & CLI commands', () => {
     expect(validation.valid, JSON.stringify(validation.issues)).toBe(true);
   });
 
+  it('renders a 4.0 score with its rating and nomenclature, and the vector on its own line', () => {
+    const vector = 'CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N';
+    const markdown = generateMarkdownReport({
+      findings: [{ ...mockFindings[0], severity: 'CRITICAL', cvssVersion: '4.0', cvssVector: vector, cvssScore: '9.3' }],
+    });
+    expect(markdown).toContain('- **CVSS 4.0 Score:** 9.3 (Critical, CVSS-B)\n');
+    expect(markdown).toContain(`- **CVSS Vector:** ${vector}\n`);
+  });
+
+  it('keeps a CVSS vector with a line break on one line', () => {
+    const markdown = generateMarkdownReport({
+      findings: [{ ...mockFindings[0], cvssVersion: '3.1', cvssScore: '9.8', cvssVector: 'CVSS:3.1/AV:N\n# Injected heading' }],
+    });
+    expect(markdown).toContain('- **CVSS Vector:** CVSS:3.1/AV:N # Injected heading\n');
+    expect(markdown).not.toMatch(/^# Injected heading/m);
+  });
+
   it('derives ASVS version metadata from the version-qualified requirement', () => {
     const markdown = generateMarkdownReport({ findings: [{
       ...mockFindings[0],
