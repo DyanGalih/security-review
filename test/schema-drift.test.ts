@@ -248,8 +248,30 @@ describe('report schema drift', () => {
       'writes it',
       'reads it',
       'Coverage Ledger',
+      'and the create forms below',
+      'npm init',
+      'npm create',
+      'yarn create',
+      'pnpm create',
+      'bun create',
+      '@scope/create-',
+      '.bun-create/',
+      'alone does not leave devDependencies out',
+      'another package that provides a binary of that name',
+      'reads one `-p` or `--package` option',
+      'neither do `.npmrc` settings',
+      'Yarn 2 or later also keep',
+      'keeps `create` and `@scope/create` as they are',
+      "whatever the repository's registry configuration",
     ]);
-    expectPhrases('security-audit.md', '### A03:2025 - Software Supply Chain Failures', ['Family Sweep']);
+    expectPhrases('security-audit.md', '### A03:2025 - Software Supply Chain Failures', [
+      'Family Sweep',
+      'npm init',
+      'npm create',
+      'pnpm create',
+      'yarn create',
+      'bun create',
+    ]);
 
     const cvssInstruction = ['security-review cvss', 'never compute a CVSS 4.0 score yourself', 'cvssVector'];
     expectPhrases('security-audit.md', '### CVSS Version Handling', cvssInstruction);
