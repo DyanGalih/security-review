@@ -258,7 +258,7 @@ describe('report schema drift', () => {
       '.bun-create/',
       'alone does not leave devDependencies out',
       'another package that provides a binary of that name',
-      '`--package` option to `yarn dlx`',
+      'reads one `-p` or `--package` option',
       'neither do `.npmrc` settings',
       'Yarn 2 or later also keep',
       "whatever the repository's registry configuration",
