@@ -291,6 +291,12 @@ describe('report schema drift', () => {
       'a setting they cannot settle is not frozen',
       'A frozen install that loads `bun.lock` keeps the locked version or fails.',
       'in the root `package.json` of the project or workspace the install covers',
+      'unless every install before the run in the same script, job, or stage is frozen',
+      'before or after the install, is not locked either',
+      '`bun install --force` is not an update command',
+      'a `workspace:` spec that a committed workspace member of that name satisfies',
+      'to any value other than exactly `0`',
+      'A Yarn 1 frozen install in a workspace is `needs_follow_up`',
     ]);
     expectPhrases('security-audit.md', '### A03:2025 - Software Supply Chain Failures', [
       'Family Sweep',
