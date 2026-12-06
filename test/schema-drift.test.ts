@@ -287,6 +287,10 @@ describe('report schema drift', () => {
       'When the files show the destination outside every workspace',
       '`BUN_CONFIG_SKIP_LOAD_LOCKFILE` set for the install',
       'because the install may then resolve that name again',
+      'so a name it installs is not the locked copy',
+      'a setting they cannot settle is not frozen',
+      'A frozen install that loads `bun.lock` keeps the locked version or fails.',
+      'in the root `package.json` of the project or workspace the install covers',
     ]);
     expectPhrases('security-audit.md', '### A03:2025 - Software Supply Chain Failures', [
       'Family Sweep',

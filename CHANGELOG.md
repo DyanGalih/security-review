@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Bun lockfile settings in the package-runner check** (change `bun-install-lockfile-settings`): a name a Bun install puts on disk is no longer judged the locked copy when the install sets `BUN_CONFIG_SKIP_LOAD_LOCKFILE`, or when it is not frozen (`bun ci`, `--frozen-lockfile`, `install.frozenLockfile = true`) and a root `overrides` (or, without it, `resolutions`) entry gives the name anything other than a version or range its `bun.lock` entry satisfies. Prompt text only. Re-run `security-review init` to refresh installed prompts.
 - **Package-runner check precision** (change `runner-check-precision`):
   - An `npx`, `npm exec`, or `npm x` run with `--package` options is local when every `--package` spec is a declared, locked, and installed package that the locked-name or explicit-version rules settle as local. One spec that is not local, a `--package` tag, and a `--package` option of any other runner stay fetched, unless the `--no` rule applies. `npx -p` is read as `--package`.
   - When the files show `BUN_CREATE_DIR` set for a `bun create` run to a directory they cannot settle, a `bunx create-<template>` judgement says in its evidence that an unknown template there could take its place, and a `not_applicable` outcome becomes `needs_follow_up`.
