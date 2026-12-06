@@ -285,6 +285,8 @@ describe('report schema drift', () => {
       'committed and still present where the install runs',
       'When the files cannot place the destination, neither lockfile counts.',
       'When the files show the destination outside every workspace',
+      '`BUN_CONFIG_SKIP_LOAD_LOCKFILE` set for the install',
+      'because the install may then resolve that name again',
     ]);
     expectPhrases('security-audit.md', '### A03:2025 - Software Supply Chain Failures', [
       'Family Sweep',
