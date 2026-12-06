@@ -273,6 +273,18 @@ describe('report schema drift', () => {
       '**Explicit versions.**',
       'own locked version equals the version or satisfies the range',
       'an explicit version the explicit-version rule does not settle as local',
+      '**Package options.**',
+      'only when every `--package` spec is local',
+      'a `--package` (or `npx -p`) spec the package-option rule does not settle as local',
+      'also `-p`, which `npx` reads as `--package`',
+      'not a copied one',
+      'an unknown template in that directory could take its place',
+      'where the other rules would make it `not_applicable`',
+      "reads the workspace root's lockfile",
+      'a `bun.lockb` cannot be read as text',
+      'committed and still present where the install runs',
+      'When the files cannot place the destination, neither lockfile counts.',
+      'When the files show the destination outside every workspace',
     ]);
     expectPhrases('security-audit.md', '### A03:2025 - Software Supply Chain Failures', [
       'Family Sweep',
