@@ -43,6 +43,11 @@ npx security-review init
 
 Automatically detects and configures slash commands for **Antigravity**, **Claude Code**, **Cursor**, **OpenCode**, **Codex**, **Gemini**, and **Goose**.
 
+Native skills are installed in each agent's project directory: OpenCode uses
+`.opencode/skills/`, Codex and Antigravity share `.agents/skills/`, and Claude
+Code uses `.claude/skills/`. OpenCode slash commands remain under
+`.opencode/commands/`.
+
 ### 2. Run in Your AI Agent
 
 Execute slash commands directly inside your AI coding assistant:

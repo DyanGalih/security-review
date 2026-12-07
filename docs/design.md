@@ -29,11 +29,11 @@ Security Review delivers token-budgeted, multi-agent security intelligence by sp
 │                                                                        │
 │   security-review init .                                               │
 │            │                                                           │
-│            ├──▶ .agent/skills/         (Antigravity)                   │
+│            ├──▶ .agents/skills/        (Antigravity, Codex CLI)        │
 │            ├──▶ .claude/skills/        (Claude Code)                   │
 │            ├──▶ .cursor/skills/        (Cursor)                        │
-│            ├──▶ .opencode/commands/    (OpenCode)                      │
-│            ├──▶ .codex/skills/         (Codex CLI)                     │
+│            ├──▶ .opencode/commands/    (OpenCode slash commands)       │
+│            ├──▶ .opencode/skills/      (OpenCode native skills)        │
 │            ├──▶ .gemini/commands/      (Gemini Code Assist)            │
 │            ├──▶ .goose/recipes/        (Goose CLI)                     │
 │            └──▶ .windsurf/workflows/   (Windsurf)                      │
