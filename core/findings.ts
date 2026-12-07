@@ -5,16 +5,21 @@ import {
   CONFIDENCE_LEVELS,
   COVERAGE_OUTCOMES,
   COVERAGE_OUTCOMES_REQUIRING_EVIDENCE,
+  CVSS4_RATING_SEVERITY,
   CVSS_VERSIONS,
   CWE_REGEX,
   FINDING_CWE_REGEX,
   FINDING_SEVERITIES,
+  FIX_GATES,
+  FIX_GATES_REQUIRED_FOR_FIX,
+  FIX_GATE_STATUSES,
   MITRE_REGEX,
   OVERALL_RISKS,
   REVIEW_TYPES,
   VERIFICATION_STATUSES,
   WORKING_TREE_STATES,
 } from './schema.js';
+import { looksLikeCvss4Vector, scoreFindingVector } from './finding-cvss.js';
 import type { CoverageEntry, FindingItem, FindingsReport } from './types.js';
 
 /** Thrown when findings JSON cannot be accepted. Every problem is listed; nothing is reported twice. */
@@ -30,7 +35,10 @@ export class FindingsValidationError extends Error {
 
 export interface ParsedFindings {
   report: FindingsReport;
-  /** Non-fatal notes, one per missing legacy field class. */
+  /**
+   * Non-fatal notes: one per missing legacy field class, one per finding whose CVSS 4.0 rating is
+   * below its severity, and one counting findings whose CVSS 4.0 vector was read from `cvssScore`.
+   */
   warnings: string[];
 }
 
@@ -53,7 +61,183 @@ export function isLegacyFinding(
   return CLOSURE_FINDING_FIELDS.every((field) => finding[field] === undefined);
 }
 
-function validateFinding(finding: Record<string, unknown>, label: string, errors: string[]): void {
+/** A finding has a proposed fix when `proposedFix` holds at least one non-whitespace character. */
+export function hasProposedFix(finding: { proposedFix?: unknown }): boolean {
+  return isNonEmptyString(finding.proposedFix);
+}
+
+/** Review types whose findings may carry an `executed` gate: verify runs checks in its sandbox; export copies records unchanged. */
+const EXECUTING_REVIEW_TYPES = ['verify', 'export'] as const;
+
+function validateFixVerification(
+  finding: Record<string, unknown>,
+  label: string,
+  errors: string[],
+  reviewType: unknown
+): void {
+  const record = finding.fixVerification;
+  const hasFix = hasProposedFix(finding);
+  const legacy = isLegacyFinding(finding);
+
+  // A patch of any other type would be dropped silently by the renderers.
+  if (finding.proposedFix !== undefined && finding.proposedFix !== null && typeof finding.proposedFix !== 'string') {
+    errors.push(`${label}: proposedFix must be a string`);
+  }
+
+  if (record === undefined) {
+    if (hasFix && !legacy) errors.push(`${label}: fixVerification is required when proposedFix is present`);
+    return;
+  }
+  if (!isRecord(record)) {
+    errors.push(`${label}: fixVerification must be an object`);
+    return;
+  }
+  for (const key of Object.keys(record)) {
+    if (key !== 'invariant' && key !== 'gates') {
+      errors.push(`${label}: fixVerification has unknown key ${JSON.stringify(key)}`);
+    }
+  }
+  if (!isNonEmptyString(record.invariant)) {
+    errors.push(`${label}: fixVerification.invariant is required`);
+  }
+  const gates = record.gates;
+  if (!isRecord(gates)) {
+    errors.push(`${label}: fixVerification.gates must be an object`);
+    return;
+  }
+  for (const key of Object.keys(gates)) {
+    if (!oneOf(FIX_GATES, key)) {
+      errors.push(`${label}: fixVerification.gates has unknown gate ${JSON.stringify(key)}`);
+    }
+  }
+  for (const gate of FIX_GATES) {
+    const entry = gates[gate];
+    const where = `${label}: fixVerification.gates.${gate}`;
+    if (!isRecord(entry)) {
+      errors.push(`${where} is required`);
+      continue;
+    }
+    for (const key of Object.keys(entry)) {
+      if (key !== 'status' && key !== 'note') errors.push(`${where} has unknown key ${JSON.stringify(key)}`);
+    }
+    if (!oneOf(FIX_GATE_STATUSES, entry.status)) {
+      errors.push(`${where}.status must be one of ${FIX_GATE_STATUSES.join(', ')}`);
+      continue;
+    }
+    if (entry.note !== undefined && entry.note !== null && typeof entry.note !== 'string') {
+      errors.push(`${where}.note must be a string`);
+    } else if (!isNonEmptyString(entry.note)) {
+      errors.push(`${where}.note is required`);
+    }
+    // Only a review that can run checks may claim one ran; the prompts alone cannot enforce that.
+    if (entry.status === 'executed' && !oneOf(EXECUTING_REVIEW_TYPES, reviewType)) {
+      const actual = reviewType === undefined ? 'absent' : JSON.stringify(reviewType);
+      errors.push(`${where} is executed, but only a verify or export report may record executed (review_type is ${actual})`);
+    }
+    if (!hasFix) continue;
+    if (entry.status === 'failed') {
+      errors.push(`${where} failed, so proposedFix must be withheld`);
+    } else if (oneOf(FIX_GATES_REQUIRED_FOR_FIX, gate) && entry.status === 'not_done') {
+      errors.push(`${where} must be executed or reasoned when proposedFix is present`);
+    }
+  }
+}
+
+/** A CVSS 4.0 vector the loader scored; `migrated` when it was read from `cvssScore`. */
+interface ScoredCvss {
+  vector: string;
+  score: string;
+  migrated: boolean;
+}
+
+const NUMERIC_SCORE = /^\d+(\.\d+)?$/;
+
+/**
+ * Checks a finding's CVSS fields and scores a CVSS 4.0 vector. Messages never repeat the vector, and a
+ * supplied score is echoed only when it is a plain number.
+ */
+function validateCvss(
+  finding: Record<string, unknown>,
+  label: string,
+  errors: string[],
+  warnings: string[]
+): ScoredCvss | undefined {
+  const { cvssScore: score, cvssVector: vector, cvssVersion: version } = finding;
+  const before = errors.length;
+  if (score !== undefined && !isNonEmptyString(score)) {
+    errors.push(`${label}: cvssScore must be a non-empty string`);
+  }
+  if (vector !== undefined && !isNonEmptyString(vector)) {
+    errors.push(`${label}: cvssVector must be a non-empty string`);
+  }
+  if (version !== undefined && !oneOf(CVSS_VERSIONS, version)) {
+    errors.push(`${label}: cvssVersion must be 3.1 or 4.0`);
+  }
+  if (errors.length > before) return undefined;
+  const suppliedScore = score as string | undefined;
+  const suppliedVector = vector as string | undefined;
+
+  if (version === undefined) {
+    if (suppliedScore !== undefined || suppliedVector !== undefined) {
+      errors.push(`${label}: cvssVersion is required when cvssScore or cvssVector is present`);
+    }
+    return undefined;
+  }
+  if (suppliedVector !== undefined && !suppliedVector.startsWith(`CVSS:${String(version)}/`)) {
+    errors.push(`${label}: cvssVector must start with CVSS:<version>/ to match cvssVersion`);
+    return undefined;
+  }
+  if (version !== '4.0') return undefined;
+
+  let scoredVector: string;
+  let migrated = false;
+  if (suppliedVector !== undefined) {
+    scoredVector = suppliedVector;
+  } else if (suppliedScore !== undefined && looksLikeCvss4Vector(suppliedScore)) {
+    scoredVector = suppliedScore;
+    migrated = true;
+  } else {
+    return undefined;
+  }
+
+  const result = scoreFindingVector(scoredVector);
+  if (!result.ok) {
+    // A malformed vector in cvssScore is not a vector; it stays valid as it always was.
+    if (!migrated) errors.push(`${label}: cvssVector is not a valid CVSS 4.0 vector (${result.reason})`);
+    return undefined;
+  }
+
+  if (!migrated && suppliedScore !== undefined) {
+    const trimmed = suppliedScore.trim();
+    const numeric = NUMERIC_SCORE.test(trimmed);
+    if (!numeric || Number(trimmed) !== Number(result.score)) {
+      const shown = numeric ? trimmed : '(not a number)';
+      errors.push(`${label}: cvssScore ${shown} does not match ${result.score} computed from cvssVector`);
+    }
+  }
+
+  const severity = typeof finding.severity === 'string' ? finding.severity.toUpperCase() : undefined;
+  if (oneOf(FINDING_SEVERITIES, severity)) {
+    const ratedIndex = FINDING_SEVERITIES.indexOf(CVSS4_RATING_SEVERITY[result.rating]);
+    const severityIndex = FINDING_SEVERITIES.indexOf(severity);
+    // Lower index is more severe.
+    if (ratedIndex < severityIndex) {
+      errors.push(`${label}: CVSS 4.0 rating ${result.rating} is above severity ${severity}`);
+    } else if (ratedIndex > severityIndex) {
+      warnings.push(`${label}: CVSS 4.0 rating ${result.rating} is below severity ${severity}`);
+    }
+  }
+
+  return { vector: scoredVector, score: result.score, migrated };
+}
+
+function validateFinding(
+  finding: Record<string, unknown>,
+  label: string,
+  errors: string[],
+  warnings: string[],
+  reviewType: unknown
+): ScoredCvss | undefined {
   if (!isNonEmptyString(finding.id)) {
     errors.push(`${label}: id is required`);
   }
@@ -78,21 +262,15 @@ function validateFinding(finding: Record<string, unknown>, label: string, errors
   if (finding.mitre !== undefined && (typeof finding.mitre !== 'string' || !MITRE_REGEX.test(finding.mitre))) {
     errors.push(`${label}: mitre must match MITRE ATT&CK technique pattern (e.g. T1190)`);
   }
-  if (finding.cvssScore !== undefined && !isNonEmptyString(finding.cvssScore)) {
-    errors.push(`${label}: cvssScore must be a non-empty string`);
-  }
-  if (finding.cvssVersion !== undefined && !oneOf(CVSS_VERSIONS, finding.cvssVersion)) {
-    errors.push(`${label}: cvssVersion must be 3.1 or 4.0`);
-  }
-  if (finding.cvssScore !== undefined && finding.cvssVersion === undefined) {
-    errors.push(`${label}: cvssVersion is required when cvssScore is present`);
-  }
+  const cvss = validateCvss(finding, label, errors, warnings);
 
   if (finding.verificationStatus !== undefined && !oneOf(VERIFICATION_STATUSES, finding.verificationStatus)) {
     errors.push(`${label}: verificationStatus must be one of ${VERIFICATION_STATUSES.join(', ')}`);
   }
 
-  if (isLegacyFinding(finding)) return;
+  validateFixVerification(finding, label, errors, reviewType);
+
+  if (isLegacyFinding(finding)) return cvss;
 
   if (!oneOf(CONFIDENCE_LEVELS, finding.confidence)) {
     errors.push(`${label}: confidence must be one of ${CONFIDENCE_LEVELS.join(', ')}`);
@@ -105,6 +283,7 @@ function validateFinding(finding: Record<string, unknown>, label: string, errors
   if (!isNonEmptyString(finding.severityChangeConditions)) {
     errors.push(`${label}: severityChangeConditions is required`);
   }
+  return cvss;
 }
 
 function validateCoverage(coverage: unknown, errors: string[]): void {
@@ -186,6 +365,8 @@ export function parseFindingsReport(raw: string): ParsedFindings {
   }
 
   const legacyMissing = new Set<string>();
+  const cvssWarnings: string[] = [];
+  const scored: (ScoredCvss | undefined)[] = [];
   base.findings.forEach((finding, index) => {
     if (!isRecord(finding)) {
       errors.push(`findings[${index}]: must be an object`);
@@ -194,8 +375,9 @@ export function parseFindingsReport(raw: string): ParsedFindings {
     const label = `findings[${index}]${isNonEmptyString(finding.id) ? ` (${finding.id})` : ''}`;
     if (isLegacyFinding(finding)) {
       for (const field of CLOSURE_FINDING_FIELDS) legacyMissing.add(field);
+      if (hasProposedFix(finding) && finding.fixVerification === undefined) legacyMissing.add('fixVerification');
     }
-    validateFinding(finding, label, errors);
+    scored[index] = validateFinding(finding, label, errors, cvssWarnings, base.review_type);
   });
 
   validateCoverage(base.coverage, errors);
@@ -265,10 +447,21 @@ export function parseFindingsReport(raw: string): ParsedFindings {
   const warnings = [...legacyMissing].map(
     (field) => `${field} not recorded on legacy finding(s); rendered as "not recorded"`
   );
+  warnings.push(...cvssWarnings);
+  const migratedCount = scored.filter((result) => result?.migrated).length;
+  if (migratedCount > 0) {
+    warnings.push(`cvssScore held a CVSS 4.0 vector on ${migratedCount} finding(s); read as cvssVector and scored`);
+  }
+
+  // Copies, so the parsed input is never changed; a scored 4.0 finding carries its vector and computed score.
+  const findings = (base.findings as FindingItem[]).map((finding, index): FindingItem => {
+    const result = scored[index];
+    return result ? { ...finding, cvssVector: result.vector, cvssScore: result.score } : { ...finding };
+  });
 
   const report: FindingsReport = {
     ...(base as Omit<FindingsReport, 'findings'>),
-    findings: base.findings as FindingItem[],
+    findings,
     coverage: base.coverage as CoverageEntry[] | undefined,
     coverage_complete: completeness.complete,
     coverage_caveats: completeness.caveats,

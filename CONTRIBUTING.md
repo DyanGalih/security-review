@@ -32,6 +32,15 @@ Run the smoke tests:
 ./scripts/test-install.sh
 ```
 
+### Changing the CVSS scorer
+
+`core/cvss.ts` and `core/cvss-lookup.ts` port FIRST's CVSS v4.0 calculator at the commit pinned in `test/fixtures/cvss4/reference-pin.json`. The default tests compare the port with fixtures generated from that reference and fail when either file changes without a new proof. To change them:
+
+1. Download FIRST's calculator at the pinned commit into a directory outside the repository (`cvss_score.js`, `cvss_lookup.js`, `max_composed.js`, `max_severity.js`, `metrics.js`, `LICENSE`). The generator checks each file's git blob id and SHA-256 before running it.
+2. Regenerate the fixtures: `npx tsx test/fixtures/cvss4/generate.ts <dir> fixtures`.
+3. Run the proof over every effective metric combination (slow; uses worker threads): `npx tsx test/fixtures/cvss4/generate.ts <dir> proof`. It writes `proof.json` only when the port and the reference agree everywhere.
+4. Run `npm run cvss:recheck` and `npm test` before committing. The recheck needs no reference code.
+
 ## Guidelines
 
 - **Self-Contained Commands**: Every command file must carry its full rules, steps, and output format inline. Do not reference external files except for scripts via `{SCRIPT}`.
@@ -46,6 +55,17 @@ Run the smoke tests:
 3. Commit your changes.
 4. Run `./scripts/test-install.sh` to verify.
 5. Submit a PR with a clear description of what changed and why.
+
+### Building and Packing
+
+The CLI entry `bin/security-review.js` is committed and only calls `runCli` from the compiled `dist/cli/index.js`. `dist/` is not committed.
+
+```bash
+npm run build   # compile cli/ and core/ to dist/
+npm pack        # the prepack script runs the build first
+```
+
+`test/packed-cli.test.ts` packs the repository and runs the packed command, so a tarball that cannot run fails `npm test`.
 
 ## Release Process
 

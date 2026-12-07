@@ -8,11 +8,13 @@ import {
   COVERAGE_OUTCOMES,
   CONFIDENCE_LEVELS,
   FINDING_FIELDS,
+  FIX_GATES,
+  FIX_GATE_STATUSES,
   REQUIRED_FRONTMATTER_FIELDS,
   REVIEW_TYPES,
   VERIFICATION_STATUSES,
 } from '../core/schema.js';
-import type { ConfidenceLevel, CoverageOutcome, ReviewType, VerificationStatus } from '../core/types.js';
+import type { ConfidenceLevel, CoverageOutcome, FixGate, FixGateStatus, ReviewType, VerificationStatus } from '../core/types.js';
 import { generateMarkdownReport } from '../core/generator.js';
 
 /**
@@ -209,6 +211,108 @@ describe('report schema drift', () => {
 
     expectPhrases('security-audit.md', '## Determine Review Scope', ['ask one question']);
     expectPhrases('security-audit.md', '## Focus Selection', ['not from a dependency or language name', 'not_applicable']);
+    expectPhrases('security-audit.md', '## Family Sweep', [
+      '`npx`',
+      'pnpm dlx',
+      'npm exec',
+      'bun x',
+      'yarn dlx',
+      'pnx',
+      'pnpx',
+      'bunx',
+      'never run the named package',
+      'never query a registry',
+      'never run npm, pnpm, yarn, or bun',
+      'at most once per audit',
+      'Once per audit, whether or not a finding was filed',
+      'public ownership was not checked',
+      'actually installs it',
+      '--omit=dev',
+      '.npmrc',
+      '--include=dev',
+      'still on disk',
+      'restored cache',
+      "Plug'n'Play",
+      'YARN_NODE_LINKER',
+      'Sweeps stay inside the scope',
+      '--no-install',
+      'before the package name',
+      'unscoped package name',
+      'hasBin',
+      'more than one invocation',
+      '`npx`-only alias',
+      'even with a version tag',
+      'anywhere before a',
+      'does not stop a fetch',
+      'npm alias',
+      'writes it',
+      'reads it',
+      'Coverage Ledger',
+      'and the create forms below',
+      'npm init',
+      'npm create',
+      'yarn create',
+      'pnpm create',
+      'bun create',
+      '@scope/create-',
+      '.bun-create/',
+      'alone does not leave devDependencies out',
+      'another package that provides a binary of that name',
+      'reads one `-p` or `--package` option',
+      'neither do `.npmrc` settings',
+      'Yarn 2 or later also keep',
+      'keeps `create` and `@scope/create` as they are',
+      "whatever the repository's registry configuration",
+      'the directory `BUN_CREATE_DIR` names',
+      'though `bun create` itself never reads `.env`',
+      'record a template that `.bun-create` would supply `needs_follow_up`',
+      'covers only where the template comes from',
+      'but not its `package-lock.json`',
+      '`[env] file = false`',
+      "only `bun run`'s automatic loading would supply",
+      '**Explicit versions.**',
+      'own locked version equals the version or satisfies the range',
+      'an explicit version the explicit-version rule does not settle as local',
+      '**Package options.**',
+      'only when every `--package` spec is local',
+      'a `--package` (or `npx -p`) spec the package-option rule does not settle as local',
+      'also `-p`, which `npx` reads as `--package`',
+      'not a copied one',
+      'an unknown template in that directory could take its place',
+      'where the other rules would make it `not_applicable`',
+      "reads the workspace root's lockfile",
+      'a `bun.lockb` cannot be read as text',
+      'committed and still present where the install runs',
+      'When the files cannot place the destination, neither lockfile counts.',
+      'When the files show the destination outside every workspace',
+      '`BUN_CONFIG_SKIP_LOAD_LOCKFILE` set for the install',
+      'because the install may then resolve that name again',
+      'so a name it installs is not the locked copy',
+      'a setting they cannot settle is not frozen',
+      'A frozen install that loads `bun.lock` keeps the locked version or fails.',
+      'in the root `package.json` of the project or workspace the install covers',
+      'unless every install before the run in the same script, job, or stage is frozen',
+      'before or after the install, is not locked either',
+      '`bun install --force` is not an update command',
+      'a `workspace:` spec that a committed workspace member of that name satisfies',
+      'to any value other than exactly `0`',
+      'A Yarn 1 frozen install in a workspace is `needs_follow_up`',
+      'A filtered install also leaves a declared name out',
+    ]);
+    expectPhrases('security-audit.md', '### A03:2025 - Software Supply Chain Failures', [
+      'Family Sweep',
+      'npm init',
+      'npm create',
+      'pnpm create',
+      'yarn create',
+      'bun create',
+    ]);
+
+    const cvssInstruction = ['security-review cvss', 'never compute a CVSS 4.0 score yourself', 'cvssVector'];
+    expectPhrases('security-audit.md', '### CVSS Version Handling', cvssInstruction);
+    expectPhrases('security-review-staged.md', '## Output Format', cvssInstruction);
+    expectPhrases('security-review-branch.md', '## Output Format', cvssInstruction);
+    expectPhrases('security-review-export.md', '## 3. TECHNICAL FINDINGS', ['never compute one']);
 
     expectPhrases('security-verify.md', '### Execution Sandbox', [
       'no external network',
@@ -274,5 +378,69 @@ describe('report schema drift', () => {
       audit: true, branch: true, staged: true, plan: true, tasks: true, followup: true, export: true, verify: true,
     };
     expect(Object.keys(exhaustive)).toHaveLength(REVIEW_TYPES.length);
+  });
+
+  it('registry fix-verification gates and statuses match the schema', () => {
+    expect(sectionRows('### Fix verification gates').map(firstField)).toEqual([...FIX_GATES]);
+    expect(sorted(sectionRows('### Fix verification statuses').map(firstField))).toEqual(sorted(FIX_GATE_STATUSES));
+    const row = sectionRows('## Finding-Level Fields').find((r) => firstField(r) === 'fixVerification');
+    expect(row, 'registry documents fixVerification').toBeDefined();
+  });
+
+  it('fix-verification types and rendered gate order match the schema', () => {
+    FIX_GATES satisfies readonly FixGate[];
+    FIX_GATE_STATUSES satisfies readonly FixGateStatus[];
+    const gates = Object.fromEntries(
+      [...FIX_GATES].reverse().map((gate) => [gate, { status: 'reasoned', note: 'n' }])
+    ) as Record<FixGate, { status: FixGateStatus; note: string }>;
+    const rendered = generateMarkdownReport({
+      findings: [
+        { id: 'SEC-001', title: 't', severity: 'LOW', category: 'A01', description: 'd', proposedFix: 'x', fixVerification: { invariant: 'i', gates } },
+      ],
+      coverage_complete: true,
+    });
+    const order = [...rendered.matchAll(/^\| (\w+) \| reasoned \|/gm)].map((m) => m[1]);
+    expect(order).toEqual([...FIX_GATES]);
+  });
+
+  it('review prompts define the fix-verification gates', () => {
+    const phrases = [
+      ...FIX_GATES.map((gate) => `\`${gate}\``),
+      ...FIX_GATE_STATUSES.map((status) => `\`${status}\``),
+      'invariant',
+      'another input class',
+      'sibling call sites',
+      'withheld',
+      'reporting-honesty',
+      'never compensates',
+      'directly written',
+      'only when `applicability` and `securityClosure`',
+    ];
+    for (const name of REVIEW_PROMPTS) {
+      expectPhrases(name, '## Fix Verification', phrases);
+      const body = promptSection(name, '## Fix Verification');
+      const positions = FIX_GATES.map((gate) => body.indexOf(`\`${gate}\`:`));
+      expect(positions.every((p) => p > -1), `${name} lists every gate`).toBe(true);
+      expect(positions, `${name} lists gates in schema order`).toEqual([...positions].sort((a, b) => a - b));
+    }
+  });
+
+  it('only the verification prompt may record an executed gate', () => {
+    for (const name of REVIEW_PROMPTS.filter((n) => n !== 'security-verify.md')) {
+      expectPhrases(name, '## Fix Verification', ['never record a gate as `executed`']);
+    }
+    expectPhrases('security-verify.md', '## Fix Verification', ['inside the Execution Sandbox', 'record no gate as `executed`', '`review_type` `verify`']);
+    for (const name of REVIEW_PROMPTS) expectPhrases(name, '## Fix Verification', ['the note is always required']);
+  });
+
+  it('audit template and export prompt carry fix verification', () => {
+    expect(read('commands/security-audit.md')).toContain('"fixVerification"');
+    expectPhrases('security-review-export.md', '#### 3.X.5 Remediation Guidance', [
+      '**Fix Verification**:',
+      'only together with',
+      'not recorded',
+      'never write a patch of its own',
+      'never record or change a gate status',
+    ]);
   });
 });

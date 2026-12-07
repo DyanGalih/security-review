@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { provisionSddChange, sanitizeChangeName, buildOpenSpecProposal } from '../core/sdd-bridge.js';
-import { FindingItem } from '../core/types.js';
+import { FindingItem, FixVerification } from '../core/types.js';
 import { runCli } from '../cli/index.js';
 
 describe('SDD Bridge & CLI Integration', () => {
@@ -100,5 +100,65 @@ describe('SDD Bridge & CLI Integration', () => {
 
   it('should execute sdd status via CLI dispatcher', async () => {
     await runCli(['sdd', 'status', '--path', tmpDir]);
+  });
+});
+
+describe('SDD design fix verification', () => {
+  const base: FindingItem = {
+    id: 'SEC-001',
+    title: 'SQL injection in search',
+    severity: 'HIGH',
+    category: 'A05:Injection',
+    description: 'Concatenated query.',
+    confidence: 'high',
+    counterevidence: 'No allow-list.',
+    severityChangeConditions: 'None.',
+  };
+  const record = (overrides: Partial<FixVerification['gates']> = {}): FixVerification => ({
+    invariant: 'User input never becomes SQL syntax.',
+    gates: {
+      applicability: { status: 'reasoned', note: 'applies' },
+      securityClosure: { status: 'reasoned', note: 'parameterised' },
+      bypassReview: { status: 'reasoned', note: 'array input checked' },
+      preservedBehavior: { status: 'reasoned', note: 'callers unchanged' },
+      repositoryChecks: { status: 'not_done', note: 'run npm test' },
+      ...overrides,
+    },
+  });
+  const design = (finding: FindingItem) => buildOpenSpecProposal([finding], 'fix').designMd;
+
+  it('lists an unverified gate next to the patch', () => {
+    const md = design({ ...base, proposedFix: 'db.query(sql, [id]);', fixVerification: record() });
+    expect(md).toContain('- **Proposed Code Patch:**');
+    expect(md).toContain('- **Fix Verification:**');
+    expect(md).toContain('| repositoryChecks | not_done | run npm test |');
+    expect(md.indexOf('Proposed Code Patch')).toBeLessThan(md.indexOf('Fix Verification'));
+  });
+
+  it('states that a legacy fix has no recorded verification', () => {
+    const md = design({ id: 'SEC-002', title: 't', severity: 'LOW', category: 'A01', description: 'd', proposedFix: 'app.use(requireAuth);' });
+    expect(md).toContain('- **Fix Verification:**\nnot recorded');
+  });
+
+  it('shows a withheld fix with its failed gate and no patch', () => {
+    const md = design({ ...base, fixVerification: record({ bypassReview: { status: 'failed', note: 'array input' } }) });
+    expect(md).not.toContain('Proposed Code Patch');
+    expect(md).toContain('| bypassReview | failed | array input |');
+  });
+
+  it('writes no patch block for a whitespace-only proposed fix', () => {
+    const md = design({ ...base, proposedFix: '  \n ' });
+    expect(md).not.toContain('Proposed Code Patch');
+    expect(md).not.toContain('Fix Verification');
+  });
+
+  it('keeps a hostile note from adding a heading', () => {
+    const md = design({
+      ...base,
+      proposedFix: 'db.query(sql, [id]);',
+      fixVerification: record({ securityClosure: { status: 'reasoned', note: 'x\n```\n## Injected\na | b' } }),
+    });
+    expect(md.split('\n')).not.toContain('## Injected');
+    expect(md.split('\n').filter((line) => line.startsWith('## '))).toEqual(['## 1. Remediation Architecture', '## 2. Component Fixes']);
   });
 });

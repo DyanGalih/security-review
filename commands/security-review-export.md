@@ -183,7 +183,8 @@ For a whitebox review, state that the directly reviewed codebase scope was evalu
 **ASVS Requirement**: v5.0.0-1.2.5 (if applicable and verified against the selected version)
 **MITRE Technique**: T1190 (if applicable)
 **Reference Link**: https://... (direct link to OWASP, CWE, or ASVS item)
-**CVSS <3.1|4.0>**: X.X (record the version; prefer 4.0 for new scoring and preserve historical 3.1 without conversion)
+**CVSS <3.1|4.0>**: X.X (record the version; prefer 4.0 for new scoring and preserve historical 3.1 without conversion; take a CVSS 4.0 score from the report, which the CLI computed from its vector; never compute one)
+**CVSS Vector**: CVSS:4.0/… (copy the report's vector when it has one; leave this line out otherwise)
 
 #### 3.X.1 Description
 [Concise technical description of the vulnerability and why it exists.]
@@ -206,8 +207,12 @@ Redact secrets and sensitive records. Include only the minimum code required to 
 
 **Proposed Fix**:
 ```[language]
-[Snippet of secure implementation]
+[Patch copied unchanged from the source finding]
 ```
+
+**Fix Verification**: [The source finding's invariant and each gate's status and note, copied unchanged]
+
+[This export synthesizes existing findings and verifies nothing. Copy a source finding's patch only together with its fix-verification record, both unchanged. When the source finding has a patch and no record, omit the patch, keep the remediation in prose, and write that the fix verification is not recorded. The export must never write a patch of its own and must never record or change a gate status.]
 
 ---
 
