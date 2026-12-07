@@ -26,13 +26,14 @@ export interface AgentConfig {
   dir: string;
   ext: string;
   skillDir?: string;
+  detectDirs?: string[];
 }
 
 export const AGENT_CONFIGS: Record<string, AgentConfig> = {
-  antigravity:    { dir: '.agents/skills',          ext: '/SKILL.md' },
+  antigravity:    { dir: '.agents/skills',          ext: '/SKILL.md', detectDirs: ['.agent/skills'] },
   claude:         { dir: '.claude/skills',          ext: '/SKILL.md' },
   'cursor-agent': { dir: '.cursor/skills',          ext: '/SKILL.md' },
-  codex:          { dir: '.agents/skills',          ext: '/SKILL.md' },
+  codex:          { dir: '.agents/skills',          ext: '/SKILL.md', detectDirs: ['.codex/skills'] },
   copilot:        { dir: '.github/skills',          ext: '/SKILL.md' },
   devin:          { dir: '.devin/skills',           ext: '/SKILL.md' },
   grok:           { dir: '.grok/skills',            ext: '/SKILL.md' },
@@ -179,9 +180,9 @@ function installSkillMd(cmdKey: string, rawContent: string, dest: string): void 
     cleanContent = cleanContent.substring(match[0].length).trim();
   }
 
-  const prefix = getCommandPrefix(cmdKey);
+  const skillName = path.basename(path.dirname(dest));
   const frontmatter = `---
-name: ${prefix}
+name: ${skillName}
 description: ${description}
 metadata:
   author: DyanGalih
@@ -253,7 +254,18 @@ ${agentList}
       fs.appendFileSync(agentsPath, preamble, 'utf8');
       status(`  ✓ Appended rules to AGENTS.md`);
     } else {
-      status(`  → AGENTS.md already has Security Review rules, skipped`);
+      const sectionStart = current.indexOf('## Security Review');
+      const listMarker = 'Read installed security prompts and skills at:';
+      const listStart = current.indexOf(listMarker, sectionStart);
+      const listEnd = current.indexOf('\n\n', listStart + listMarker.length);
+      if (listStart !== -1 && listEnd !== -1) {
+        const refreshed = `${current.slice(0, listStart + listMarker.length)}\n${agentList}${current.slice(listEnd)}`;
+        fs.writeFileSync(agentsPath, refreshed, 'utf8');
+      } else {
+        status(`  → AGENTS.md has a custom Security Review section, skipped`);
+        return;
+      }
+      status(`  ✓ Refreshed Security Review rules in AGENTS.md`);
     }
   } else {
     fs.writeFileSync(agentsPath, preamble.trimStart(), 'utf8');
@@ -324,7 +336,13 @@ export async function runInitCommand(
   const undetectedAgents: string[] = [];
 
   for (const name of allAgentNames) {
-    if (fs.existsSync(path.join(targetDir, AGENT_CONFIGS[name].dir))) {
+    const config = AGENT_CONFIGS[name];
+    const detectionDirs = [
+      config.dir,
+      ...(config.skillDir ? [config.skillDir] : []),
+      ...(config.detectDirs || []),
+    ];
+    if (detectionDirs.some((dir) => fs.existsSync(path.join(targetDir, dir)))) {
       detectedAgents.push(name);
     } else {
       undetectedAgents.push(name);

@@ -125,6 +125,56 @@ describe('Security Review init command', () => {
     expect(fs.readFileSync(skillPath, 'utf8')).toBe('CUSTOM_CONTENT');
     const duplicatePath = path.join(tmpDir, '.agents/skills/sr-audit-2/SKILL.md');
     expect(fs.existsSync(duplicatePath)).toBe(true);
+    expect(fs.readFileSync(duplicatePath, 'utf8')).toContain('name: sr-audit-2');
+  });
+
+  it('detects a legacy Codex skill directory', async () => {
+    fs.mkdirSync(path.join(tmpDir, '.codex/skills'), { recursive: true });
+
+    await runInitCommand(tmpDir, { yes: true, commands: 'security-audit' });
+
+    expect(fs.existsSync(path.join(tmpDir, '.agents/skills/sr-audit/SKILL.md'))).toBe(true);
+  });
+
+  it('detects a legacy Antigravity skill directory', async () => {
+    fs.mkdirSync(path.join(tmpDir, '.agent/skills'), { recursive: true });
+
+    await runInitCommand(tmpDir, { yes: true, commands: 'security-audit' });
+
+    expect(fs.existsSync(path.join(tmpDir, '.agents/skills/sr-audit/SKILL.md'))).toBe(true);
+  });
+
+  it('refreshes generated skill paths in an existing AGENTS.md', async () => {
+    const agentsPath = path.join(tmpDir, 'AGENTS.md');
+    fs.writeFileSync(
+      agentsPath,
+      '# Project Rules\n\n## Security Review\n\nRead installed security prompts and skills at:\n- `.codex/skills/*`\n\n- Existing rules\n\n## Other Rules\n\nKeep this content.\n',
+      'utf8',
+    );
+
+    await runInitCommand(tmpDir, {
+      yes: true,
+      agent: 'codex',
+      commands: 'security-audit',
+    });
+
+    const content = fs.readFileSync(agentsPath, 'utf8');
+    expect(content).toContain('- `.agents/skills/*`');
+    expect(content).not.toContain('- `.codex/skills/*`');
+    expect(content).toContain('## Other Rules\n\nKeep this content.');
+  });
+
+  it('preserves a custom Security Review section without a generated path marker', async () => {
+    const agentsPath = path.join(tmpDir, 'AGENTS.md');
+    fs.writeFileSync(agentsPath, '# Project Rules\n\n## Security Review\n\nCustom rules.\n', 'utf8');
+
+    await runInitCommand(tmpDir, {
+      yes: true,
+      agent: 'codex',
+      commands: 'security-audit',
+    });
+
+    expect(fs.readFileSync(agentsPath, 'utf8')).toBe('# Project Rules\n\n## Security Review\n\nCustom rules.\n');
   });
 
   it('uses one shared native skill when Codex and Antigravity are selected', async () => {
