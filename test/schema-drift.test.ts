@@ -297,6 +297,7 @@ describe('report schema drift', () => {
       'a `workspace:` spec that a committed workspace member of that name satisfies',
       'to any value other than exactly `0`',
       'A Yarn 1 frozen install in a workspace is `needs_follow_up`',
+      'A filtered install also leaves a declared name out',
     ]);
     expectPhrases('security-audit.md', '### A03:2025 - Software Supply Chain Failures', [
       'Family Sweep',
