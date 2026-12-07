@@ -25,13 +25,14 @@ function findPackageRoot(): string {
 export interface AgentConfig {
   dir: string;
   ext: string;
+  skillDir?: string;
 }
 
 export const AGENT_CONFIGS: Record<string, AgentConfig> = {
-  antigravity:    { dir: '.agent/skills',           ext: '/SKILL.md' },
+  antigravity:    { dir: '.agents/skills',          ext: '/SKILL.md' },
   claude:         { dir: '.claude/skills',          ext: '/SKILL.md' },
   'cursor-agent': { dir: '.cursor/skills',          ext: '/SKILL.md' },
-  codex:          { dir: '.codex/skills',           ext: '/SKILL.md' },
+  codex:          { dir: '.agents/skills',          ext: '/SKILL.md' },
   copilot:        { dir: '.github/skills',          ext: '/SKILL.md' },
   devin:          { dir: '.devin/skills',           ext: '/SKILL.md' },
   grok:           { dir: '.grok/skills',            ext: '/SKILL.md' },
@@ -41,7 +42,7 @@ export const AGENT_CONFIGS: Record<string, AgentConfig> = {
   zcode:          { dir: '.zcode/skills',           ext: '/SKILL.md' },
   rovodev:        { dir: '.rovodev/skills',         ext: '/SKILL.md' },
   hermes:         { dir: '.hermes/skills',          ext: '/SKILL.md' },
-  opencode:       { dir: '.opencode/commands',      ext: '.md' },
+  opencode:       { dir: '.opencode/commands',      ext: '.md', skillDir: '.opencode/skills' },
   junie:          { dir: '.junie/commands',         ext: '.md' },
   amp:            { dir: '.amp/commands',           ext: '.md' },
   auggie:         { dir: '.augment/commands',       ext: '.md' },
@@ -223,8 +224,14 @@ prompt: |2
 
 export function appendAgentsMd(targetDir: string, selectedAgents: string[]): void {
   const agentsPath = path.join(targetDir, 'AGENTS.md');
-  const agentList = selectedAgents
-    .map((agent) => `- \`${path.join(AGENT_CONFIGS[agent]?.dir || `.${agent}/commands`, '*')}\``)
+  const agentDirs = new Set(
+    selectedAgents.flatMap((agent) => {
+      const config = AGENT_CONFIGS[agent];
+      return config ? [config.dir, ...(config.skillDir ? [config.skillDir] : [])] : [`.${agent}/commands`];
+    }),
+  );
+  const agentList = [...agentDirs]
+    .map((dir) => `- \`${path.join(dir, '*')}\``)
     .join('\n');
 
   const preamble = `
@@ -392,6 +399,7 @@ export async function runInitCommand(
 
   const overwriteMode = options.overwrite || 'replace';
   const installedFiles: string[] = [];
+  const processedDestinations = new Set<string>();
 
   for (const agentKey of selectedAgents) {
     const agentCfg = AGENT_CONFIGS[agentKey];
@@ -399,6 +407,16 @@ export async function runInitCommand(
 
     const baseAgentDir = path.join(targetDir, agentCfg.dir);
     status(`\n📦 Installing for agent [${agentKey}] → ${agentCfg.dir}`);
+
+    const outputTargets = [
+      { config: agentCfg, baseDir: baseAgentDir },
+      ...(agentCfg.skillDir
+        ? [{
+            config: { dir: agentCfg.skillDir, ext: '/SKILL.md' },
+            baseDir: path.join(targetDir, agentCfg.skillDir),
+          }]
+        : []),
+    ];
 
     for (const cmdKey of selectedCommands) {
       const promptFile = COMMAND_CATALOG[cmdKey];
@@ -408,29 +426,34 @@ export async function runInitCommand(
       if (!fs.existsSync(promptPath)) continue;
 
       const rawContent = fs.readFileSync(promptPath, 'utf8');
-      let dest = commandDestination(agentCfg, cmdKey, baseAgentDir);
+      for (const outputTarget of outputTargets) {
+        const canonicalDest = commandDestination(outputTarget.config, cmdKey, outputTarget.baseDir);
+        if (processedDestinations.has(canonicalDest)) continue;
+        processedDestinations.add(canonicalDest);
 
-      if (fs.existsSync(dest)) {
-        if (overwriteMode === 'skip') {
-          status(`  → ${getCommandPrefix(cmdKey)}: skipped (file exists)`);
-          continue;
-        } else if (overwriteMode === 'keep-both') {
-          dest = availableCopy(dest, agentCfg, cmdKey, baseAgentDir);
+        let dest = canonicalDest;
+        if (fs.existsSync(dest)) {
+          if (overwriteMode === 'skip') {
+            status(`  → ${getCommandPrefix(cmdKey)}: skipped (file exists)`);
+            continue;
+          } else if (overwriteMode === 'keep-both') {
+            dest = availableCopy(dest, outputTarget.config, cmdKey, outputTarget.baseDir);
+          }
         }
-      }
 
-      if (agentCfg.ext === '/SKILL.md') {
-        installSkillMd(cmdKey, rawContent, dest);
-      } else if (agentCfg.ext === '.md') {
-        installMarkdown(rawContent, dest);
-      } else if (agentCfg.ext === '.toml') {
-        installToml(cmdKey, rawContent, dest);
-      } else if (agentCfg.ext === '.yaml') {
-        installYaml(cmdKey, rawContent, dest);
-      }
+        if (outputTarget.config.ext === '/SKILL.md') {
+          installSkillMd(cmdKey, rawContent, dest);
+        } else if (outputTarget.config.ext === '.md') {
+          installMarkdown(rawContent, dest);
+        } else if (outputTarget.config.ext === '.toml') {
+          installToml(cmdKey, rawContent, dest);
+        } else if (outputTarget.config.ext === '.yaml') {
+          installYaml(cmdKey, rawContent, dest);
+        }
 
-      installedFiles.push(dest);
-      status(`  ✓ ${getCommandPrefix(cmdKey)} → ${path.relative(targetDir, dest)}`);
+        installedFiles.push(dest);
+        status(`  ✓ ${getCommandPrefix(cmdKey)} → ${path.relative(targetDir, dest)}`);
+      }
     }
   }
 

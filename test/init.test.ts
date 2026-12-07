@@ -22,11 +22,13 @@ describe('Security Review init command', () => {
     expect(result.success).toBe(true);
 
     // Verify Antigravity skills
-    const antigravitySkill = path.join(tmpDir, '.agent/skills/sr-audit/SKILL.md');
+    const antigravitySkill = path.join(tmpDir, '.agents/skills/sr-audit/SKILL.md');
     expect(fs.existsSync(antigravitySkill)).toBe(true);
     const agContent = fs.readFileSync(antigravitySkill, 'utf8');
     expect(agContent).toContain('name: sr-audit');
+    expect(agContent).toContain('description:');
     expect(agContent).toContain('author: DyanGalih');
+    expect(agContent).toContain('source: https://github.com/DyanGalih/security-review');
 
     // Verify Claude skills
     const claudeSkill = path.join(tmpDir, '.claude/skills/sr-staged/SKILL.md');
@@ -35,6 +37,7 @@ describe('Security Review init command', () => {
     // Verify OpenCode markdown command
     const opencodeCmd = path.join(tmpDir, '.opencode/commands/sr-audit.md');
     expect(fs.existsSync(opencodeCmd)).toBe(true);
+    expect(fs.existsSync(path.join(tmpDir, '.opencode/skills/sr-audit/SKILL.md'))).toBe(true);
 
     // Verify configuration template
     const configDest = path.join(tmpDir, '.security-review', 'security-review.yml');
@@ -81,7 +84,7 @@ describe('Security Review init command', () => {
   });
 
   it('should respect overwrite=skip mode', async () => {
-    const skillPath = path.join(tmpDir, '.agent/skills/sr-audit/SKILL.md');
+    const skillPath = path.join(tmpDir, '.agents/skills/sr-audit/SKILL.md');
     fs.mkdirSync(path.dirname(skillPath), { recursive: true });
     fs.writeFileSync(skillPath, 'CUSTOM_CONTENT', 'utf8');
 
@@ -108,7 +111,7 @@ describe('Security Review init command', () => {
   });
 
   it('should respect overwrite=keep-both mode', async () => {
-    const skillPath = path.join(tmpDir, '.agent/skills/sr-audit/SKILL.md');
+    const skillPath = path.join(tmpDir, '.agents/skills/sr-audit/SKILL.md');
     fs.mkdirSync(path.dirname(skillPath), { recursive: true });
     fs.writeFileSync(skillPath, 'CUSTOM_CONTENT', 'utf8');
 
@@ -120,8 +123,58 @@ describe('Security Review init command', () => {
     });
 
     expect(fs.readFileSync(skillPath, 'utf8')).toBe('CUSTOM_CONTENT');
-    const duplicatePath = path.join(tmpDir, '.agent/skills/sr-audit-2/SKILL.md');
+    const duplicatePath = path.join(tmpDir, '.agents/skills/sr-audit-2/SKILL.md');
     expect(fs.existsSync(duplicatePath)).toBe(true);
+  });
+
+  it('uses one shared native skill when Codex and Antigravity are selected', async () => {
+    const result = await runInitCommand(tmpDir, {
+      yes: true,
+      agent: 'codex,antigravity',
+      commands: 'security-audit',
+    });
+
+    const sharedSkill = path.join(tmpDir, '.agents/skills/sr-audit/SKILL.md');
+    expect(fs.existsSync(sharedSkill)).toBe(true);
+    expect(result.installedFiles.filter((file) => file === sharedSkill)).toHaveLength(1);
+  });
+
+  it('applies overwrite independently to OpenCode commands and skills', async () => {
+    const commandPath = path.join(tmpDir, '.opencode/commands/sr-audit.md');
+    const skillPath = path.join(tmpDir, '.opencode/skills/sr-audit/SKILL.md');
+    fs.mkdirSync(path.dirname(commandPath), { recursive: true });
+    fs.writeFileSync(commandPath, 'CUSTOM_COMMAND', 'utf8');
+
+    await runInitCommand(tmpDir, {
+      yes: true,
+      agent: 'opencode',
+      commands: 'security-audit',
+      overwrite: 'skip',
+    });
+
+    expect(fs.readFileSync(commandPath, 'utf8')).toBe('CUSTOM_COMMAND');
+    expect(fs.existsSync(skillPath)).toBe(true);
+
+    await runInitCommand(tmpDir, {
+      yes: true,
+      agent: 'opencode',
+      commands: 'security-audit',
+      overwrite: 'replace',
+    });
+
+    expect(fs.readFileSync(commandPath, 'utf8')).not.toBe('CUSTOM_COMMAND');
+    expect(fs.readFileSync(skillPath, 'utf8')).toContain('name: sr-audit');
+  });
+
+  it('ignores unsupported agent and command names without creating arbitrary paths', async () => {
+    const result = await runInitCommand(tmpDir, {
+      yes: true,
+      agent: '../outside,not-an-agent',
+      commands: '../outside',
+    });
+
+    expect(result.installedFiles.every((file) => file.startsWith(tmpDir))).toBe(true);
+    expect(fs.existsSync(path.join(path.dirname(tmpDir), 'outside'))).toBe(false);
   });
 
   it('should execute init command from CLI dispatcher', async () => {
@@ -132,7 +185,7 @@ describe('Security Review init command', () => {
 
   it('should install security-verify skill as sr-verify', async () => {
     await runCli(['init', tmpDir, '--yes', '--agent', 'antigravity', '--commands', 'security-verify']);
-    const verifySkill = path.join(tmpDir, '.agent/skills/sr-verify/SKILL.md');
+    const verifySkill = path.join(tmpDir, '.agents/skills/sr-verify/SKILL.md');
     expect(fs.existsSync(verifySkill)).toBe(true);
     const content = fs.readFileSync(verifySkill, 'utf8');
     expect(content).toContain('name: sr-verify');

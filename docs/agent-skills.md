@@ -18,6 +18,19 @@ When working with an AI coding assistant, use the canonical standalone slash com
 
 These names are available only after `security-review init` installs them for that host. A Spec-Kit extension installation instead registers `speckit.security-review.*`; OpenSpec uses standalone commands and `.security-review/adapters/`.
 
+### Project skill locations
+
+`security-review init` installs native project skills at the following paths:
+
+| Agent | Native skill path | Compatibility command path |
+|---|---|---|
+| OpenCode | `.opencode/skills/<name>/SKILL.md` | `.opencode/commands/<name>.md` |
+| Codex | `.agents/skills/<name>/SKILL.md` | — |
+| Antigravity | `.agents/skills/<name>/SKILL.md` | — |
+| Claude Code | `.claude/skills/<name>/SKILL.md` | — |
+
+Selecting Codex and Antigravity together writes one shared `.agents/skills/` output.
+
 | Slash Command | Skill ID | Purpose | When to Use |
 |---|---|---|---|
 | `/sr-audit` | `sr-audit` | Full-repository security audit | Milestone reviews, release audits, major architecture validation. |
