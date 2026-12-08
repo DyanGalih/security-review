@@ -21,6 +21,25 @@ npm install -g security-review
 pnpm add -g security-review
 ```
 
+### Updating an npm Global Installation
+
+The self-update command supports installations made globally with npm:
+
+```bash
+# Interactive update
+security-review update
+
+# Non-interactive update
+security-review update --yes
+```
+
+The command does not update pnpm or other package-manager installations. Those
+installations must be updated with their original package manager.
+
+If npm reports a permission failure, configure a writable npm global prefix or ask
+an administrator to repair the installation; the command never invokes `sudo`.
+For registry or network failures, check access to `registry.npmjs.org` and retry.
+
 ### Instant Execution with npx
 
 ```bash
@@ -49,7 +68,7 @@ specify extension add security-review
 ### From GitHub Release
 ```bash
 specify extension add security-review --from \
-  https://github.com/DyanGalih/security-review/archive/refs/tags/v2.1.0.zip
+  https://github.com/DyanGalih/security-review/archive/refs/tags/v2.2.0.zip
 ```
 
 ### Local Development Link

@@ -51,6 +51,26 @@ security-review init . --yes --agent cursor-agent,opencode --commands security-a
 
 ---
 
+### `update`
+Updates a global npm installation to the latest exact version published for `security-review`.
+
+```bash
+# Interactive update
+security-review update
+
+# Non-interactive update
+security-review update --yes
+```
+
+This command supports npm global installations only. It requires confirmation before
+installation unless `--yes` is supplied, uses the official npm registry, and reports
+registry, permission, or unsupported-installation failures without claiming success.
+For permission failures, use a writable npm global prefix or ask an administrator to
+repair the installation; the command never escalates privileges. For registry failures,
+check network or proxy access to `registry.npmjs.org` and retry.
+
+---
+
 ### `diff`
 Extracts git changes, categorizes security sensitivity (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`), and formats context payloads for AI agents.
 

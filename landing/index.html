@@ -23,7 +23,7 @@
         <a href="#" class="nav-brand">
           <img src="new_logo.png" alt="Security Review Logo" width="36" height="36">
           <span class="brand-text">Security Review</span>
-          <span class="version-tag">v2.1.0</span>
+          <span class="version-tag">v2.2.0</span>
         </a>
         <div class="nav-links">
           <a href="#features">Features</a>
@@ -98,7 +98,8 @@
         <div class="terminal-body">
           <div class="cmd-line"><span class="prompt">user@dev:~/project$</span> <span class="cmd-text">npx security-review init</span></div>
           <div class="output-init">
-            <div>📦 Installed skills: Antigravity (.agent/), Claude (.claude/), Cursor (.cursor/), OpenCode (.opencode/)</div>
+            <div>📦 Native skills: Antigravity + Codex (.agents/skills/), Claude (.claude/), Cursor (.cursor/), OpenCode (.opencode/skills/)</div>
+            <div>↪ OpenCode commands remain available under .opencode/commands/</div>
             <div>✓ Provisioned governance rules in AGENTS.md &amp; .security-review/security-review.yml</div>
           </div>
           <div class="cmd-line" style="margin-top: 1.25rem;"><span class="prompt" style="color: var(--accent-violet);">agent&gt;</span> <span class="cmd-text" style="color: var(--accent-violet);">/sr-staged</span></div>
@@ -159,7 +160,7 @@
         <div class="card">
           <div class="card-icon-box">⚡</div>
           <h3>Zero-Config Provisioning</h3>
-          <p>A single <code>npx security-review init</code> installs pre-engineered slash commands across Antigravity, Claude Code, Cursor, and OpenCode.</p>
+          <p>A single <code>npx security-review init</code> installs native skills for Antigravity, Claude Code, Codex, Cursor, and OpenCode, plus compatible integrations for other supported agents.</p>
         </div>
 
         <div class="card">
@@ -264,7 +265,7 @@
           <span class="snippet-prefix">$</span>
           <code>npx security-review init</code>
         </div>
-        <p class="quickstart-subtext">Then run <code>/sr-staged</code> or <code>/sr-audit</code> directly in Antigravity, Claude Code, Cursor, or OpenCode.</p>
+        <p class="quickstart-subtext">Then run <code>/sr-staged</code> or <code>/sr-audit</code> directly in Antigravity, Claude Code, Codex, Cursor, or OpenCode.</p>
       </div>
     </section>
 

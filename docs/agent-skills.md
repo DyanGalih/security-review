@@ -30,6 +30,9 @@ These names are available only after `security-review init` installs them for th
 | Claude Code | `.claude/skills/<name>/SKILL.md` | — |
 
 Selecting Codex and Antigravity together writes one shared `.agents/skills/` output.
+The installer also recognizes legacy `.codex/skills/` and `.agent/skills/`
+directories during non-interactive detection, but writes new skills to the
+current `.agents/skills/` path.
 
 | Slash Command | Skill ID | Purpose | When to Use |
 |---|---|---|---|

@@ -7,6 +7,7 @@ import { executeReportCommand } from './commands/report.js';
 import { executeTasksCommand } from './commands/tasks.js';
 import { executeSddStatusCommand, executeSddProposeCommand } from './commands/sdd.js';
 import { runInitCommand } from './commands/init.js';
+import { executeUpdateCommand } from './commands/update.js';
 
 export function printHelp(): void {
   console.log(`
@@ -20,6 +21,9 @@ Usage:
 Commands:
   init [target] [-y|--yes] [--agent <names>] [--commands <list>] [--overwrite <mode>]
     Installs Security Review commands & skills for AI agents and provisions governance configs.
+
+  update [-y|--yes]
+    Updates a supported npm-global installation to this package's exact version.
 
   diff [--staged] [--branch <target> [base]] [--json] [--budget <tokens>]
     Extracts git changes, categorizes security sensitivity, and formats agent payload.
@@ -74,7 +78,7 @@ export async function runCli(args: string[]): Promise<void> {
   }
 
   if (args[0] === 'version' || globalArgs.includes('-v') || globalArgs.includes('--version')) {
-    console.log('2.1.0');
+    console.log('2.2.0');
     return;
   }
 
@@ -82,6 +86,17 @@ export async function runCli(args: string[]): Promise<void> {
   const rest = args.slice(1);
 
   switch (command) {
+    case 'update': {
+      const yes = rest.includes('-y') || rest.includes('--yes');
+      if (rest.some((arg) => arg !== '-y' && arg !== '--yes')) {
+        console.error('[update error]: Only --yes/-y is supported for update');
+        process.exitCode = 1;
+        return;
+      }
+      await executeUpdateCommand({ yes });
+      break;
+    }
+
     case 'init': {
       const target = rest.find((a) => !a.startsWith('-')) || '.';
       const yes = rest.includes('-y') || rest.includes('--yes');

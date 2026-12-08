@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## v2.2.0
+
+- **Native agent skill registration** (PR #22):
+  - Installs native skills for OpenCode under `.opencode/skills/`, Codex and Antigravity under `.agents/skills/`, and preserves OpenCode slash commands under `.opencode/commands/`.
+  - Detects legacy Codex and Antigravity skill directories, keeps duplicate skill metadata unique, and safely refreshes generated `AGENTS.md` paths.
+  - Re-run `security-review init` to refresh installed prompts.
 
 - **Package-runner check: clearer omission wording** (change `runner-check-wording`): the locked-name rule's sentence on filtered installs and names declared outside the installed directory or workspace now names what is left out, any declared name, instead of saying "it". Wording only; no name that counted as fetched before now counts as locked. Re-run `security-review init` to refresh installed prompts.
 - **Package-runner check: installs that resolve a name again** (change `install-re-resolution`): a declared name is no longer judged the locked copy when its locked version does not satisfy its manifest range and not every install before the run is frozen by its command or flag (`npm ci`, `--frozen-lockfile`, Yarn's `--immutable`, `bun ci`, `install.frozenLockfile = true`; a CI default does not count), or when an update or add command (`npm update`, `npm install <name>`, `pnpm update`, `pnpm add`, `yarn upgrade`, `yarn up`, `yarn add`, `bun update`, `bun add`) resolves it anywhere before the run. A Yarn 1 frozen install in a workspace is `needs_follow_up`. The Bun rules now treat `BUN_CONFIG_SKIP_LOAD_LOCKFILE` set to exactly `0` as loading the lockfile, and a root override to a committed `file:` or `link:` path, or to a `workspace:` spec a committed workspace member satisfies, no longer unlocks the name. Prompt text only. Re-run `security-review init` to refresh installed prompts.
