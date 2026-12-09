@@ -100,7 +100,7 @@ describe('CLI update command', () => {
     expect(execFileMock).toHaveBeenCalledTimes(2);
     expect(execFileMock.mock.calls[1]).toEqual([
       'npm',
-      ['view', 'security-review', 'version', '--registry=https://registry.npmjs.org'],
+      ['view', 'security-review@latest', 'version', '--json=false', '--registry=https://registry.npmjs.org'],
       { shell: false, windowsHide: true },
     ]);
     expect(stdout).toEqual([]);
@@ -117,7 +117,7 @@ describe('CLI update command', () => {
     expect(execFileMock).toHaveBeenNthCalledWith(
       2,
       'npm',
-      ['view', 'security-review', 'version', '--registry=https://registry.npmjs.org'],
+      ['view', 'security-review@latest', 'version', '--json=false', '--registry=https://registry.npmjs.org'],
       { shell: false, windowsHide: true },
     );
     expect(execFileMock).toHaveBeenNthCalledWith(
@@ -128,6 +128,23 @@ describe('CLI update command', () => {
     );
     expect(stdout).toEqual(['Updated security-review to 2.3.0.']);
     expect(stderr).toEqual([]);
+  });
+
+  it('fails closed when npm dry-run is enabled', async () => {
+    const previous = process.env.npm_config_dry_run;
+    process.env.npm_config_dry_run = 'true';
+
+    try {
+      await executeUpdateCommand({ yes: true });
+    } finally {
+      if (previous === undefined) delete process.env.npm_config_dry_run;
+      else process.env.npm_config_dry_run = previous;
+    }
+
+    expect(execFileMock).not.toHaveBeenCalled();
+    expect(stdout).toEqual([]);
+    expect(stderr[0]).toContain('npm dry-run is enabled');
+    expect(process.exitCode).toBe(1);
   });
 
   it('fails closed for an unsupported npm-global provenance', async () => {

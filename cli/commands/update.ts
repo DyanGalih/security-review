@@ -74,7 +74,7 @@ async function resolveRegistryVersion(name: string): Promise<string> {
   try {
     const result = await execFileAsync(
       'npm',
-      ['view', name, 'version', `--registry=${REGISTRY}`],
+      ['view', `${name}@latest`, 'version', '--json=false', `--registry=${REGISTRY}`],
       { shell: false, windowsHide: true },
     );
     output = result.stdout.trim();
@@ -98,8 +98,17 @@ function diagnostic(error: unknown): string {
   return (value.stderr || value.message || String(error)).trim();
 }
 
+function rejectDryRun(): void {
+  const value = Object.entries(process.env).find(([key]) => key.toLowerCase() === 'npm_config_dry_run')?.[1];
+  const enabled = value?.trim().toLowerCase();
+  if (enabled === 'true' || enabled === '1') {
+    throw new Error('Refusing update: npm dry-run is enabled; unset npm_config_dry_run before retrying.');
+  }
+}
+
 export async function executeUpdateCommand(options: UpdateOptions = {}): Promise<void> {
   try {
+    rejectDryRun();
     const metadata = await readMetadata();
     await verifyNpmGlobalProvenance(metadata.root, metadata.name);
     const targetVersion = await resolveRegistryVersion(metadata.name);

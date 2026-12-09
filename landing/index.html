@@ -98,8 +98,8 @@
         <div class="terminal-body">
           <div class="cmd-line"><span class="prompt">user@dev:~/project$</span> <span class="cmd-text">npx security-review init</span></div>
           <div class="output-init">
-            <div>📦 Native skills: Antigravity + Codex (.agents/skills/), Claude (.claude/), Cursor (.cursor/), OpenCode (.opencode/skills/)</div>
-            <div>↪ OpenCode commands remain available under .opencode/commands/</div>
+            <div>📦 Native skills: installed for the agents selected during init</div>
+            <div>↪ Fresh interactive workspaces preselect Antigravity + Claude; select other agents as needed. OpenCode commands remain under .opencode/commands/</div>
             <div>✓ Provisioned governance rules in AGENTS.md &amp; .security-review/security-review.yml</div>
           </div>
           <div class="cmd-line" style="margin-top: 1.25rem;"><span class="prompt" style="color: var(--accent-violet);">agent&gt;</span> <span class="cmd-text" style="color: var(--accent-violet);">/sr-staged</span></div>
@@ -160,7 +160,7 @@
         <div class="card">
           <div class="card-icon-box">⚡</div>
           <h3>Zero-Config Provisioning</h3>
-          <p>A single <code>npx security-review init</code> installs native skills for Antigravity, Claude Code, Codex, Cursor, and OpenCode, plus compatible integrations for other supported agents.</p>
+          <p>A single <code>npx security-review init</code> starts agent selection and installs native skills for the agents you choose. Fresh interactive workspaces preselect Antigravity and Claude Code; select Codex, Cursor, OpenCode, or other supported integrations as needed.</p>
         </div>
 
         <div class="card">
