@@ -102,14 +102,14 @@ async function rejectDryRun(): Promise<void> {
   const value = Object.entries(process.env).find(([key]) => key.toLowerCase() === 'npm_config_dry_run')?.[1];
   const enabled = value?.trim().toLowerCase();
   if (enabled === 'true' || enabled === '1') {
-    throw new Error('Refusing update: npm dry-run is enabled; unset npm_config_dry_run before retrying.');
+    throw new Error('Refusing update: npm dry-run is enabled; disable it in npm configuration or unset npm_config_dry_run before retrying.');
   }
 
   let result: { stdout: string };
   try {
     result = await execFileAsync(
       'npm',
-      ['config', 'get', 'dry-run', '--json=false'],
+      ['config', 'get', 'dry-run', '--global', '--json=false'],
       { shell: false, windowsHide: true },
     );
   } catch (error) {
@@ -117,7 +117,7 @@ async function rejectDryRun(): Promise<void> {
   }
   const configured = result.stdout.trim().toLowerCase();
   if (configured === 'true' || configured === '1') {
-    throw new Error('Refusing update: npm dry-run is enabled; unset npm_config_dry_run before retrying.');
+    throw new Error('Refusing update: npm dry-run is enabled; disable it in npm configuration or unset npm_config_dry_run before retrying.');
   }
 }
 

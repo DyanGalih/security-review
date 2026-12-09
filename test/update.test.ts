@@ -71,7 +71,7 @@ describe('CLI update command', () => {
     expect(execFileMock).toHaveBeenNthCalledWith(
       1,
       'npm',
-      ['config', 'get', 'dry-run', '--json=false'],
+      ['config', 'get', 'dry-run', '--global', '--json=false'],
       { shell: false, windowsHide: true },
     );
     expect(execFileMock).toHaveBeenNthCalledWith(
@@ -167,12 +167,12 @@ describe('CLI update command', () => {
 
     expect(execFileMock).toHaveBeenCalledWith(
       'npm',
-      ['config', 'get', 'dry-run', '--json=false'],
+      ['config', 'get', 'dry-run', '--global', '--json=false'],
       { shell: false, windowsHide: true },
     );
     expect(execFileMock).toHaveBeenCalledTimes(1);
     expect(stdout).toEqual([]);
-    expect(stderr[0]).toContain('npm dry-run is enabled');
+    expect(stderr[0]).toContain('disable it in npm configuration');
     expect(process.exitCode).toBe(1);
   });
 
