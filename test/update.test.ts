@@ -65,11 +65,17 @@ describe('CLI update command', () => {
   });
 
   it('dispatches update explicitly and rejects unsupported extra arguments', async () => {
-    queueNpm({ stdout: `${packageRoot}\n` }, { stdout: '2.3.0\n' }, {});
+    queueNpm({ stdout: 'false\n' }, { stdout: `${packageRoot}\n` }, { stdout: '2.3.0\n' }, {});
     await runCli(['update', '--yes']);
 
     expect(execFileMock).toHaveBeenNthCalledWith(
       1,
+      'npm',
+      ['config', 'get', 'dry-run', '--json=false'],
+      { shell: false, windowsHide: true },
+    );
+    expect(execFileMock).toHaveBeenNthCalledWith(
+      2,
       'npm',
       ['root', '--global'],
       { shell: false, windowsHide: true },
@@ -89,7 +95,7 @@ describe('CLI update command', () => {
   it('declines interactively without installing', async () => {
     enableInteractiveInput();
     confirmMock.mockResolvedValue(false);
-    queueNpm({ stdout: `${packageRoot}\n` }, { stdout: '2.3.0\n' });
+    queueNpm({ stdout: 'false\n' }, { stdout: `${packageRoot}\n` }, { stdout: '2.3.0\n' });
 
     await executeUpdateCommand();
 
@@ -97,8 +103,8 @@ describe('CLI update command', () => {
       message: 'Update security-review to 2.3.0?',
       default: false,
     });
-    expect(execFileMock).toHaveBeenCalledTimes(2);
-    expect(execFileMock.mock.calls[1]).toEqual([
+    expect(execFileMock).toHaveBeenCalledTimes(3);
+    expect(execFileMock.mock.calls[2]).toEqual([
       'npm',
       ['view', 'security-review@latest', 'version', '--json=false', '--registry=https://registry.npmjs.org'],
       { shell: false, windowsHide: true },
@@ -109,19 +115,19 @@ describe('CLI update command', () => {
   });
 
   it('uses --yes without confirmation and installs the registry-resolved version', async () => {
-    queueNpm({ stdout: `${packageRoot}\n` }, { stdout: '2.3.0\n' }, {});
+    queueNpm({ stdout: 'false\n' }, { stdout: `${packageRoot}\n` }, { stdout: '2.3.0\n' }, {});
 
     await executeUpdateCommand({ yes: true });
 
     expect(confirmMock).not.toHaveBeenCalled();
     expect(execFileMock).toHaveBeenNthCalledWith(
-      2,
+      3,
       'npm',
       ['view', 'security-review@latest', 'version', '--json=false', '--registry=https://registry.npmjs.org'],
       { shell: false, windowsHide: true },
     );
     expect(execFileMock).toHaveBeenNthCalledWith(
-      3,
+      4,
       'npm',
       ['install', '--global', 'security-review@2.3.0', '--registry=https://registry.npmjs.org'],
       { shell: false, windowsHide: true },
@@ -147,13 +153,36 @@ describe('CLI update command', () => {
     expect(process.exitCode).toBe(1);
   });
 
+  it('fails closed when npm dry-run is enabled in effective npm configuration', async () => {
+    const previous = process.env.npm_config_dry_run;
+    delete process.env.npm_config_dry_run;
+    queueNpm({ stdout: 'true\n' });
+
+    try {
+      await executeUpdateCommand({ yes: true });
+    } finally {
+      if (previous === undefined) delete process.env.npm_config_dry_run;
+      else process.env.npm_config_dry_run = previous;
+    }
+
+    expect(execFileMock).toHaveBeenCalledWith(
+      'npm',
+      ['config', 'get', 'dry-run', '--json=false'],
+      { shell: false, windowsHide: true },
+    );
+    expect(execFileMock).toHaveBeenCalledTimes(1);
+    expect(stdout).toEqual([]);
+    expect(stderr[0]).toContain('npm dry-run is enabled');
+    expect(process.exitCode).toBe(1);
+  });
+
   it('fails closed for an unsupported npm-global provenance', async () => {
     realpathMock.mockResolvedValueOnce(packageRoot).mockResolvedValueOnce('/other/security-review');
-    queueNpm({ stdout: `${packageRoot}\n` });
+    queueNpm({ stdout: 'false\n' }, { stdout: `${packageRoot}\n` });
 
     await executeUpdateCommand({ yes: true });
 
-    expect(execFileMock).toHaveBeenCalledTimes(1);
+    expect(execFileMock).toHaveBeenCalledTimes(2);
     expect(stdout).toEqual([]);
     expect(stderr[0]).toContain('only npm-global installations can self-update');
     expect(process.exitCode).toBe(1);
@@ -183,9 +212,18 @@ describe('CLI update command', () => {
     ['install npm failure', { stdout: '2.3.0\n' }, 'install failed'],
   ])('%s fails nonzero without a success message', async (name, registryOrInstall, expectedError) => {
     if (name === 'install npm failure') {
-      queueNpm({ stdout: `${packageRoot}\n` }, registryOrInstall as { stdout: string }, new Error('install failed'));
+      queueNpm(
+        { stdout: 'false\n' },
+        { stdout: `${packageRoot}\n` },
+        registryOrInstall as { stdout: string },
+        new Error('install failed'),
+      );
     } else {
-      queueNpm({ stdout: `${packageRoot}\n` }, registryOrInstall as { stdout?: string } | Error);
+      queueNpm(
+        { stdout: 'false\n' },
+        { stdout: `${packageRoot}\n` },
+        registryOrInstall as { stdout?: string } | Error,
+      );
     }
 
     await executeUpdateCommand({ yes: true });

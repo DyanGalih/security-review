@@ -98,18 +98,33 @@ function diagnostic(error: unknown): string {
   return (value.stderr || value.message || String(error)).trim();
 }
 
-function rejectDryRun(): void {
+async function rejectDryRun(): Promise<void> {
   const value = Object.entries(process.env).find(([key]) => key.toLowerCase() === 'npm_config_dry_run')?.[1];
   const enabled = value?.trim().toLowerCase();
   if (enabled === 'true' || enabled === '1') {
+    throw new Error('Refusing update: npm dry-run is enabled; unset npm_config_dry_run before retrying.');
+  }
+
+  let result: { stdout: string };
+  try {
+    result = await execFileAsync(
+      'npm',
+      ['config', 'get', 'dry-run', '--json=false'],
+      { shell: false, windowsHide: true },
+    );
+  } catch (error) {
+    throw new Error(`Cannot verify npm dry-run configuration: ${diagnostic(error)}`);
+  }
+  const configured = result.stdout.trim().toLowerCase();
+  if (configured === 'true' || configured === '1') {
     throw new Error('Refusing update: npm dry-run is enabled; unset npm_config_dry_run before retrying.');
   }
 }
 
 export async function executeUpdateCommand(options: UpdateOptions = {}): Promise<void> {
   try {
-    rejectDryRun();
     const metadata = await readMetadata();
+    await rejectDryRun();
     await verifyNpmGlobalProvenance(metadata.root, metadata.name);
     const targetVersion = await resolveRegistryVersion(metadata.name);
     const approved = options.yes || (await confirmUpdate(metadata.name, targetVersion));
