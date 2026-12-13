@@ -78,7 +78,7 @@ export async function runCli(args: string[]): Promise<void> {
   }
 
   if (args[0] === 'version' || globalArgs.includes('-v') || globalArgs.includes('--version')) {
-    console.log('2.2.0');
+    console.log('2.2.1');
     return;
   }
 
