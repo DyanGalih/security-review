@@ -40,7 +40,9 @@ If npm reports a permission failure, configure a writable npm global prefix or a
 an administrator to repair the installation; the command never invokes `sudo`.
 For registry or network failures, check access to `registry.npmjs.org` and retry.
 
-### Instant Execution with npx
+### Instant Execution with npx (Temporary / Non-Global)
+
+`npx` downloads and runs `security-review` from npm's temporary cache—it does **not** install the CLI globally or add `security-review` to your global `PATH`. For persistent CLI usage and `security-review update`, use [Global Installation](#global-installation) above.
 
 ```bash
 # Staged changes review for current commit
