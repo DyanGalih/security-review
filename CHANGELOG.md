@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.2.1
+
+- **Global installation onboarding docs** (PR #25, PR #26):
+  - Updated `README.md`, `docs/installation.md`, and `landing/index.html` to present `npm install -g security-review` followed by `security-review init` as the primary setup flow.
+  - Clarified that `npx` runs from npm's temporary cache (non-global) and does not enable `security-review update`.
+
 ## v2.2.0
 
 - **CLI global self-update command** (change `add-cli-self-update`):
