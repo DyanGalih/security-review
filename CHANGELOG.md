@@ -2,6 +2,9 @@
 
 ## v2.2.0
 
+- **CLI global self-update command** (change `add-cli-self-update`):
+  - Adds `security-review update [-y|--yes]` to update a supported npm-global installation to this package's exact version, honoring effective npm dry-run configuration.
+
 - **Native agent skill registration** (PR #22):
   - Installs native skills for OpenCode under `.opencode/skills/`, Codex and Antigravity under `.agents/skills/`, and preserves OpenCode slash commands under `.opencode/commands/`.
   - Detects legacy Codex and Antigravity skill directories, keeps duplicate skill metadata unique, and safely refreshes generated `AGENTS.md` paths.
