@@ -34,12 +34,17 @@ Explore the interactive product showcase highlighting CLI terminal workflows, AI
 
 ## ⚡ Quickstart
 
-### 1. Initialize for Your AI Coding Assistant (One-Time Setup)
+### 1. Install Globally & Initialize Your AI Coding Assistant (One-Time Setup)
 
 ```bash
+# Install the CLI globally
+npm install -g security-review
+
 # Provision skills and governance config into your workspace
-npx security-review init
+security-review init
 ```
+
+> Prefer a one-off run without installing globally? `npx security-review init` works for initialization, but `npx` runs from a temporary cache—it does not install `security-review` globally or enable `security-review update`. See the [Installation Guide](docs/installation.md) for `pnpm` and upgrade options.
 
 Automatically detects and configures slash commands for **Antigravity**, **Claude Code**, **Cursor**, **OpenCode**, **Codex**, **Gemini**, and **Goose**.
 
