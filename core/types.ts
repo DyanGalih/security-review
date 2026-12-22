@@ -79,10 +79,36 @@ export interface FindingPoc {
 
 export type FixGate = (typeof FIX_GATES)[number];
 export type FixGateStatus = (typeof FIX_GATE_STATUSES)[number];
+export type BypassAxis =
+  | 'encoding-normalization'
+  | 'type-structure'
+  | 'verb-route'
+  | 'principal-role'
+  | 'boundary-length'
+  | 'parser-differential';
+export type BypassResult = 'blocked' | 'exploited' | 'not_run' | 'not_applicable';
+export type RedTestResult = 'failed' | 'passed' | 'not_run';
 
 export interface FixGateResult {
   status: FixGateStatus;
   /** Always required; for `executed`, the check that was run and its result. */
+  note?: string;
+}
+
+export interface BypassMatrixEntry {
+  axis: BypassAxis;
+  payloadRef: string;
+  expected: string;
+  result: BypassResult;
+  evidence: string;
+  executionStatus?: 'executed' | 'reasoned';
+  reason?: string;
+}
+
+export interface RedTestRecord {
+  path: string;
+  preFixResult: RedTestResult;
+  postFixResult: RedTestResult;
   note?: string;
 }
 
@@ -91,6 +117,7 @@ export interface FixVerification {
   /** The security property the fix enforces, in one sentence. */
   invariant: string;
   gates: Record<FixGate, FixGateResult>;
+  bypassMatrix?: BypassMatrixEntry[];
 }
 
 export interface FindingItem {
@@ -113,6 +140,8 @@ export interface FindingItem {
   proposedFix?: string;
   /** Required with `proposedFix` unless the finding is legacy; alone, it records a withheld fix. */
   fixVerification?: FixVerification;
+  /** Optional red-first failing exploit test record linked to fix closure. */
+  redTest?: RedTestRecord;
   verificationStatus?: VerificationStatus;
   /** Calibrated confidence. Required unless the finding is legacy (has none of the closure fields). */
   confidence?: ConfidenceLevel;

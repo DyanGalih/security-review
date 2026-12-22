@@ -98,7 +98,8 @@ Each entry of the `findings` array in findings JSON (the input to `security-revi
 | `impact` | string | Markdown | Demonstrated consequence. | No |
 | `remediation` | string | Markdown | How to fix it. | No |
 | `proposedFix` | string | Code | Suggested patch, rendered in a fence. | No |
-| `fixVerification` | object | `{ invariant, gates }` | What was checked before the fix was proposed, or why it was withheld. See Fix verification gates. | With `proposedFix`, unless legacy |
+| `fixVerification` | object | `{ invariant, gates, bypassMatrix? }` | What was checked before the fix was proposed, or why it was withheld. See Fix verification gates. | With `proposedFix`, unless legacy |
+| `redTest` | object | `{ path, preFixResult, postFixResult, note? }` | Red-first exploit/regression test path and pre/post-fix results (`failed`, `passed`, `not_run`). | No |
 | `verificationStatus` | string (enum) | `CONFIRMED`, `FALSE_POSITIVE`, `MITIGATED`, `ACCEPTED_RISK`, `FIX_SUGGESTION` | Result of `/sr-verify` re-verification. | No |
 | `confidence` | string (enum) | `high`, `medium`, `low` | `high`: executed reproduction only; `medium`: complete source trace or strong static evidence not executed; `low`: plausible with a material gap. | Yes unless legacy |
 | `confidenceRationale` | string | Free text | The specific gap. | When confidence is not `high` |
@@ -130,6 +131,14 @@ Each gate is `{ status, note }`. `note` is always required; for `executed` it na
 | `not_done` | Not assessed; the note names the gap. |
 
 A proposed fix (a `proposedFix` with at least one non-whitespace character) on a non-legacy finding requires `fixVerification`. Whenever a finding with a proposed fix carries `fixVerification`, legacy or not, `applicability` and `securityClosure` must each be `executed` or `reasoned`. `fixVerification` without `proposedFix` records a withheld fix.
+
+### Red Test & Bypass Matrix (`redTest` and `fixVerification.bypassMatrix`)
+
+- `redTest` (optional): `{ path, preFixResult, postFixResult, note? }`. When present, `preFixResult` MUST be `failed` (proving the exploit reproduced before the fix).
+- `fixVerification.bypassMatrix` (optional array): Each entry is `{ axis, payloadRef, expected, result, evidence, executionStatus?, reason? }` where `axis` is one of `encoding-normalization`, `type-structure`, `verb-route`, `principal-role`, `boundary-length`, `parser-differential`, and `result` is `blocked`, `exploited`, `not_run`, or `not_applicable`.
+- **Minimum Bypass Bar**: When `bypassMatrix` is present and `bypassReview` is `executed` or `reasoned`, at least **3 distinct applicable axes** and **5 applicable variants** (`result !== 'not_applicable'`) are required. `not_applicable` entries require a non-empty `reason` and do not count toward the minimum.
+- **Exploited Variant**: Any entry with `result: "exploited"` requires `gates.bypassReview.status === "failed"` and `proposedFix` withheld.
+- **Execution Honesty**: Entries with `executionStatus: "executed"` are accepted only when `review_type` is `verify` or `export`.
 
 ## Coverage Entry Fields
 

@@ -77,6 +77,7 @@ export const FINDING_FIELDS = [
   'remediation',
   'proposedFix',
   'fixVerification',
+  'redTest',
   'verificationStatus',
   'confidence',
   'confidenceRationale',
@@ -95,6 +96,25 @@ export const FIX_GATE_STATUSES = ['executed', 'reasoned', 'failed', 'not_done'] 
 
 /** Gates that must be `executed` or `reasoned` before a fix may be proposed. */
 export const FIX_GATES_REQUIRED_FOR_FIX = ['applicability', 'securityClosure'] as const;
+
+/** Canonical bypass-angle axes for multi-variant retesting. */
+export const BYPASS_AXES = [
+  'encoding-normalization',
+  'type-structure',
+  'verb-route',
+  'principal-role',
+  'boundary-length',
+  'parser-differential',
+] as const;
+
+export const BYPASS_RESULTS = ['blocked', 'exploited', 'not_run', 'not_applicable'] as const;
+
+export const RED_TEST_RESULTS = ['failed', 'passed', 'not_run'] as const;
+
+export const BYPASS_EXECUTION_STATUSES = ['executed', 'reasoned'] as const;
+
+export const MIN_BYPASS_AXES = 3;
+export const MIN_BYPASS_VARIANTS = 5;
 
 export const COVERAGE_FIELDS = ['surface', 'riskArea', 'outcome', 'evidence'] as const;
 
