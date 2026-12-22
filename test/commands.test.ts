@@ -289,4 +289,51 @@ coverage_complete: true
       await rm(directory, { recursive: true, force: true });
     }
   });
+
+  it('covers all OWASP Top 10 2025 classes with canary payloads, >=3 bypass axes, and safe assertions (S10)', async () => {
+    const catalogue = await readFile(join(__dirname, '../docs/payload-catalogue.md'), 'utf8');
+    const categories = ['A01', 'A02', 'A03', 'A04', 'A05', 'A06', 'A07', 'A08', 'A09', 'A10'];
+    const axisNames = [
+      'encoding-normalization',
+      'type-structure',
+      'verb-route',
+      'principal-role',
+      'boundary-length',
+      'parser-differential',
+    ];
+
+    for (const cat of categories) {
+      const sectionRegex = new RegExp(`## ${cat}:[\\s\\S]*?(?=\\n## A\\d\\d:|$)`);
+      const match = catalogue.match(sectionRegex);
+      expect(match, `Missing section for ${cat}`).toBeTruthy();
+      const section = match![0];
+      expect(section).toContain('**Canary Payloads**:');
+      expect(section).toContain('**Bypass-Angle Axes**:');
+      expect(section).toContain('**Expected-Safe Assertion**:');
+      const presentAxes = axisNames.filter((axis) => section.includes(`\`${axis}\``));
+      expect(presentAxes.length, `${cat} must define at least 3 bypass-angle axes`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('forbids destructive tokens and non-placeholder external URLs in payload-catalogue.md (S11)', async () => {
+    const catalogue = await readFile(join(__dirname, '../docs/payload-catalogue.md'), 'utf8');
+    const destructivePatterns = [/\bDROP\s+TABLE\b/i, /\bTRUNCATE\s+TABLE\b/i, /\bDELETE\s+FROM\b/i, /\brm\s+-rf\b/i];
+    for (const pattern of destructivePatterns) {
+      expect(catalogue).not.toMatch(pattern);
+    }
+
+    const urlMatches = catalogue.match(/https?:\/\/[^\s)>`"']+/gi) ?? [];
+    for (const url of urlMatches) {
+      const host = new URL(url).hostname;
+      const isAllowed =
+        host === 'localhost' ||
+        host === '127.0.0.1' ||
+        host === '[::1]' ||
+        host.endsWith('.example') ||
+        host.endsWith('.invalid') ||
+        host === 'example.com' ||
+        host === 'example.org';
+      expect(isAllowed, `Disallowed external URL in payload-catalogue.md: ${url}`).toBe(true);
+    }
+  });
 });
