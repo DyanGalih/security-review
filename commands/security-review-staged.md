@@ -28,7 +28,7 @@ If `flash-mem` is available, use `flash-mem prepare-context` and the canonical m
 Act as a senior security engineer performing whitebox and optional greybox pre-commit review focused on hardening the staged diff:
 - **Attack Scenario & Canary Payloads**: For every staged weakness, provide a concrete attack scenario and cite non-destructive canary payloads and >=3 bypass-angle axes from `.security-review/payload-catalogue.md` (or the package's `docs/payload-catalogue.md`; never duplicate payload tables inline).
 - **Greybox Role × Endpoint Matrix**: When staged changes touch auth, routes, or tenant checks, evaluate a role × endpoint matrix for horizontal/vertical IDOR and privilege escalation.
-- **Hardening & Test-First Handoff**: Provide root-cause hardening advice and direct confirmed findings to `security-verify` (`red` phase → engineer fix → `retest` phase) before closure. Remain read-only here; execution happens only inside `security-verify`'s sandbox.
+- **Hardening & Test-First Handoff**: Provide root-cause hardening advice and direct confirmed findings to `security-verify` (`red` phase → engineer fix → `retest` phase) before closure (if `security-verify` is absent in a filtered install, instruct the user to install it via `security-review init --commands security-verify`). Remain read-only here; execution happens only inside `security-verify`'s sandbox.
 
 ## Flash-Mem Security Context Retrieval
 

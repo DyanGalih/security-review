@@ -350,12 +350,33 @@ coverage_complete: true
     }
   });
 
+  it('defines red/retest phases, payload-catalogue citation, and greybox matrix in security-verify.md (S8)', async () => {
+    const verify = await readCommand('security-verify.md');
+    expect(verify).toContain('docs/payload-catalogue.md');
+    expect(verify).toContain('`red` Phase');
+    expect(verify).toContain('`retest` Phase');
+    expect(verify).toContain('fixVerification.bypassMatrix');
+    expect(verify).toContain('redTest');
+    expect(verify).toContain('Role × Endpoint Matrix');
+  });
+
+  it('enforces greybox credential and sandbox refusal rules in security-verify.md (S9)', async () => {
+    const verify = await readCommand('security-verify.md');
+    expect(verify).toContain('SR_TEST_USER_<ROLE>');
+    expect(verify).toContain('SR_TEST_PASS_<ROLE>');
+    expect(verify).toMatch(/Refuse any authenticated greybox run/i);
+    expect(verify).toMatch(/If any control is unavailable, do not execute/i);
+  });
+
   it('cites payload-catalogue.md and greybox methodology in audit/branch/staged without duplicating payload tables (S12)', async () => {
     for (const name of ['security-audit.md', 'security-review-branch.md', 'security-review-staged.md']) {
       const content = await readCommand(name);
       expect(content, `${name} must cite docs/payload-catalogue.md`).toContain('docs/payload-catalogue.md');
       expect(content, `${name} must reference greybox methodology`).toMatch(/greybox/i);
-      expect(content, `${name} must not duplicate payload catalogue tables inline`).not.toContain('**Canary Payloads**:');
+      expect(content, `${name} must not duplicate payload catalogue blocks`).not.toContain('**Canary Payloads**:');
+      expect(content, `${name} must not duplicate bypass-angle blocks`).not.toContain('**Bypass-Angle Axes**:');
+      expect(content, `${name} must not duplicate expected-safe blocks`).not.toContain('**Expected-Safe Assertion**:');
+      expect(content, `${name} must not duplicate OWASP catalogue headings`).not.toMatch(/^## A0[1-9]:|^## A10:/m);
     }
   });
 });
