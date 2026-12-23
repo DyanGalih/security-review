@@ -349,4 +349,22 @@ coverage_complete: true
       expect(isAllowed, `Disallowed external URL in payload-catalogue.md: ${url}`).toBe(true);
     }
   });
+
+  it('defines red/retest phases, payload-catalogue citation, and greybox matrix in security-verify.md (S8)', async () => {
+    const verify = await readCommand('security-verify.md');
+    expect(verify).toContain('docs/payload-catalogue.md');
+    expect(verify).toContain('`red` Phase');
+    expect(verify).toContain('`retest` Phase');
+    expect(verify).toContain('fixVerification.bypassMatrix');
+    expect(verify).toContain('redTest');
+    expect(verify).toContain('Role × Endpoint Matrix');
+  });
+
+  it('enforces greybox credential and sandbox refusal rules in security-verify.md (S9)', async () => {
+    const verify = await readCommand('security-verify.md');
+    expect(verify).toContain('SR_TEST_USER_<ROLE>');
+    expect(verify).toContain('SR_TEST_PASS_<ROLE>');
+    expect(verify).toMatch(/Refuse any authenticated greybox run/i);
+    expect(verify).toMatch(/If any control is unavailable, do not execute/i);
+  });
 });
