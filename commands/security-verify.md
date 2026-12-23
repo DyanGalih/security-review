@@ -57,7 +57,7 @@ Before opening a browser or running a PoC, display the resolved URL and obtain e
 When running **greybox** (authenticated) verification:
 - **Disposable Allow-Listed Credentials Only**: Only dedicated, disposable, non-production test-account credentials injected via named allow-listed environment variables (`SR_TEST_USER_<ROLE>`, `SR_TEST_PASS_<ROLE>`) may be used, and only against the sandboxed local instance or the single confirmed test origin.
 - **Refusal Rules**: Refuse any authenticated greybox run if required `SR_TEST_USER_<ROLE>` / `SR_TEST_PASS_<ROLE>` variables are missing, not allow-listed, or if the target is not the sandboxed local instance or confirmed test origin. Never echo credential values into reports, logs, or memory.
-- **Role × Endpoint Matrix**: Exercise unauthenticated, standard-role, sibling-tenant (`SR_TEST_USER_B` against `SR_TEST_USER_A` resources for horizontal IDOR), and admin-only endpoints (for vertical privilege escalation) using safe canary probes from `docs/payload-catalogue.md`.
+- **Role × Endpoint Matrix**: Exercise unauthenticated, standard-role, sibling-tenant (`SR_TEST_USER_B` against `SR_TEST_USER_A` resources for horizontal IDOR), and admin-only endpoints (for vertical privilege escalation) using safe canary probes from `.security-review/payload-catalogue.md` (or the package's `docs/payload-catalogue.md`).
 
 ### 2. Dependency & Runner Detection
 Automatically detect available Playwright execution options:
@@ -172,7 +172,7 @@ Then record each gate in `fixVerification.gates`, in this order. A later gate ne
 
 1. `applicability`: the patch applies to the code as reviewed, at the file and lines the finding names.
 2. `securityClosure`: the path from the accepted input to the crossed boundary no longer reaches it.
-3. `bypassReview`: you tested another input class (at least **3 distinct applicable bypass-angle axes** and **5 concrete payload variants** from `docs/payload-catalogue.md`, e.g., `encoding-normalization`, `type-structure`, `verb-route`, `principal-role`, `boundary-length`, `parser-differential`) and checked the sibling call sites of the changed control, and none still reaches the boundary. Record any `not_applicable` axis with a reason (it does not count toward the 3-axis / 5-variant minimum).
+3. `bypassReview`: you tested another input class (at least **3 distinct applicable bypass-angle axes** and **5 concrete payload variants** from `.security-review/payload-catalogue.md` or the package's `docs/payload-catalogue.md`, e.g., `encoding-normalization`, `type-structure`, `verb-route`, `principal-role`, `boundary-length`, `parser-differential`) and checked the sibling call sites of the changed control, and none still reaches the boundary. Record any `not_applicable` axis with a reason (it does not count toward the 3-axis / 5-variant minimum).
 4. `preservedBehavior`: legitimate callers of the changed code keep the behaviour they rely on.
 5. `repositoryChecks`: the repository's own tests, type checks, and linters pass with the patch applied.
 
@@ -198,15 +198,15 @@ Record a gate as `executed` only when you ran its check inside the Execution San
 Operate `security-verify` in two explicit phases around the engineer's fix (Security Review never patches the target repository itself):
 
 1. **`red` Phase (Test-First Exploit Reproduction)**:
-   - Select non-destructive canary payloads and at least **3 distinct axes / 5 variants** from `docs/payload-catalogue.md`.
-   - With separate explicit user approval of the exact target path (e.g., `tests/security/<finding>.test.*`), write the failing exploit/regression test and bypass matrix, or run it in the 6-control Execution Sandbox.
-   - Confirm `redTest.preFixResult` is `failed` before any fix is applied. If the red test does not fail before the fix, stop the loop and keep the finding as `open_proof_gap`.
+   - Select non-destructive canary payloads and at least **3 distinct axes / 5 variants** from `.security-review/payload-catalogue.md` (or the package's `docs/payload-catalogue.md`).
+   - With separate explicit user approval for writing to the scratch directory and executing inside the 6-control Execution Sandbox, write the failing exploit/regression test and bypass matrix in the scratch directory and run it against the read-only target. Offer `tests/security/<finding>.test.*` in the report as a proposed file for the engineer (or `ag-governed-implement`) to apply; never write directly into the target repository.
+   - Confirm `redTest.preFixResult` is `failed` before any fix is applied. If the red test passes or cannot run, stop the loop, keep the finding as `open_proof_gap`, **omit `redTest`** from findings JSON (because `validateRedTest` rejects `preFixResult !== 'failed'`), and record the unsuccessful reproduction in `coverage` evidence instead.
    - Emit the proposed fix (with `fixVerification.invariant`) for the engineer or `ag-governed-implement` to apply.
 2. **`retest` Phase (Multi-Variant Hardening Verification)**:
-   - After the fix is applied, re-run the `redTest` and the full `fixVerification.bypassMatrix` inside the 6-control Execution Sandbox.
+   - After the fix is applied, re-run the `redTest` and the full `fixVerification.bypassMatrix` from the scratch directory inside the 6-control Execution Sandbox.
    - A finding closes only when `redTest.postFixResult` is `passed` and every applicable variant in `bypassMatrix` is `blocked`.
    - If any variant is `exploited`, mark `bypassReview` as `failed`, withhold `proposedFix`, and return to the fix step.
-   - Emit `redTest` and `fixVerification.bypassMatrix` in findings JSON so `security-review report` enforces these invariants.
+   - Emit `redTest` (only when `preFixResult === 'failed'` was established) and `fixVerification.bypassMatrix` in findings JSON so `security-review report` enforces these invariants.
 
 ## Coverage Ledger
 
