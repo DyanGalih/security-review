@@ -146,15 +146,30 @@ function prose(title: string, text: string | undefined): string {
  */
 export function renderFixVerification(finding: FindingItem, heading: string): string {
   const record = finding.fixVerification;
-  if (!record) {
+  const redTest = finding.redTest;
+  if (!record && !redTest) {
     return hasProposedFix(finding) ? `${heading}\n${NOT_RECORDED}\n\n` : '';
   }
-  let md = `${heading}\n**Invariant:** ${inline(escapeBlockStarters(String(record.invariant ?? NOT_RECORDED)))}\n\n`;
+  let md = `${heading}\n`;
+  if (redTest) {
+    md += `**Red Test:** \`${inline(escapeBlockStarters(redTest.path))}\` (pre-fix: ${cell(redTest.preFixResult)}, post-fix: ${cell(redTest.postFixResult)})\n\n`;
+  }
+  if (!record) {
+    if (hasProposedFix(finding)) md += `${NOT_RECORDED}\n\n`;
+    return md;
+  }
+  md += `**Invariant:** ${inline(escapeBlockStarters(String(record.invariant ?? NOT_RECORDED)))}\n\n`;
   md += `| Gate | Status | Note |\n|---|---|---|\n`;
   for (const gate of FIX_GATES) {
     // Callers other than the loader can pass an incomplete record; render the gap instead of throwing.
     const result = record.gates?.[gate] as FixGateResult | undefined;
     md += `| ${gate} | ${cell(String(result?.status ?? NOT_RECORDED))} | ${cell(String(result?.note ?? NOT_RECORDED))} |\n`;
+  }
+  if (record.bypassMatrix && record.bypassMatrix.length > 0) {
+    md += `\n**Bypass Matrix:**\n\n| Axis | Payload | Expected | Result | Execution | Evidence | Reason |\n|---|---|---|---|---|---|---|\n`;
+    for (const entry of record.bypassMatrix) {
+      md += `| ${cell(entry.axis)} | ${cell(entry.payloadRef)} | ${cell(entry.expected)} | ${cell(entry.result)} | ${cell(entry.executionStatus ?? NOT_RECORDED)} | ${cell(entry.evidence)} | ${cell(entry.reason ?? '-')} |\n`;
+    }
   }
   return `${md}\n`;
 }

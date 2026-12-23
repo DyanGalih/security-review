@@ -1,5 +1,8 @@
 import {
   ASVS_REGEX,
+  BYPASS_AXES,
+  BYPASS_EXECUTION_STATUSES,
+  BYPASS_RESULTS,
   CLOSURE_FINDING_FIELDS,
   COMPLETENESS_NOT_RECORDED,
   CONFIDENCE_LEVELS,
@@ -13,8 +16,11 @@ import {
   FIX_GATES,
   FIX_GATES_REQUIRED_FOR_FIX,
   FIX_GATE_STATUSES,
+  MIN_BYPASS_AXES,
+  MIN_BYPASS_VARIANTS,
   MITRE_REGEX,
   OVERALL_RISKS,
+  RED_TEST_RESULTS,
   REVIEW_TYPES,
   VERIFICATION_STATUSES,
   WORKING_TREE_STATES,
@@ -93,7 +99,7 @@ function validateFixVerification(
     return;
   }
   for (const key of Object.keys(record)) {
-    if (key !== 'invariant' && key !== 'gates') {
+    if (key !== 'invariant' && key !== 'gates' && key !== 'bypassMatrix') {
       errors.push(`${label}: fixVerification has unknown key ${JSON.stringify(key)}`);
     }
   }
@@ -140,6 +146,131 @@ function validateFixVerification(
     } else if (oneOf(FIX_GATES_REQUIRED_FOR_FIX, gate) && entry.status === 'not_done') {
       errors.push(`${where} must be executed or reasoned when proposedFix is present`);
     }
+  }
+
+  if (record.bypassMatrix !== undefined) {
+    validateBypassMatrix(record.bypassMatrix, gates, hasFix, label, errors, reviewType);
+  }
+}
+
+function validateBypassMatrix(
+  matrix: unknown,
+  gates: Record<string, unknown>,
+  hasFix: boolean,
+  label: string,
+  errors: string[],
+  reviewType: unknown
+): void {
+  if (!Array.isArray(matrix)) {
+    errors.push(`${label}: fixVerification.bypassMatrix must be an array`);
+    return;
+  }
+
+  const allowedKeys = new Set(['axis', 'payloadRef', 'expected', 'result', 'evidence', 'executionStatus', 'reason']);
+  const applicableAxes = new Set<string>();
+  let applicableCount = 0;
+  let hasExploited = false;
+
+  for (let i = 0; i < matrix.length; i += 1) {
+    const entry = matrix[i];
+    const where = `${label}: fixVerification.bypassMatrix[${i}]`;
+    if (!isRecord(entry)) {
+      errors.push(`${where} must be an object`);
+      continue;
+    }
+    for (const key of Object.keys(entry)) {
+      if (!allowedKeys.has(key)) errors.push(`${where} has unknown key ${JSON.stringify(key)}`);
+    }
+    if (!oneOf(BYPASS_AXES, entry.axis)) {
+      errors.push(`${where}.axis must be one of ${BYPASS_AXES.join(', ')}`);
+    }
+    if (!isNonEmptyString(entry.payloadRef)) {
+      errors.push(`${where}.payloadRef is required`);
+    }
+    if (!isNonEmptyString(entry.expected)) {
+      errors.push(`${where}.expected is required`);
+    }
+    if (!oneOf(BYPASS_RESULTS, entry.result)) {
+      errors.push(`${where}.result must be one of ${BYPASS_RESULTS.join(', ')}`);
+    }
+    if (!isNonEmptyString(entry.evidence)) {
+      errors.push(`${where}.evidence is required`);
+    }
+    if (entry.executionStatus !== undefined) {
+      if (!oneOf(BYPASS_EXECUTION_STATUSES, entry.executionStatus)) {
+        errors.push(`${where}.executionStatus must be one of ${BYPASS_EXECUTION_STATUSES.join(', ')}`);
+      } else if (entry.executionStatus === 'executed' && !oneOf(EXECUTING_REVIEW_TYPES, reviewType)) {
+        const actual = reviewType === undefined ? 'absent' : JSON.stringify(reviewType);
+        errors.push(`${where}.executionStatus is executed, but only a verify or export report may record executed (review_type is ${actual})`);
+      }
+    }
+    if (entry.reason !== undefined && entry.reason !== null && typeof entry.reason !== 'string') {
+      errors.push(`${where}.reason must be a string`);
+    }
+    if (entry.result === 'not_applicable') {
+      if (!isNonEmptyString(entry.reason)) {
+        errors.push(`${where}.reason is required when result is not_applicable`);
+      }
+      continue;
+    }
+    if (typeof entry.axis === 'string' && oneOf(BYPASS_AXES, entry.axis)) {
+      applicableAxes.add(entry.axis);
+    }
+    applicableCount += 1;
+    if (entry.result === 'exploited') {
+      hasExploited = true;
+    }
+  }
+
+  const bypassGate = isRecord(gates.bypassReview) ? gates.bypassReview.status : undefined;
+  if (hasExploited) {
+    if (bypassGate !== 'failed') {
+      errors.push(`${label}: fixVerification.gates.bypassReview must be failed when any bypassMatrix variant is exploited`);
+    }
+    if (hasFix && bypassGate !== 'failed') {
+      errors.push(`${label}: fixVerification.bypassMatrix has exploited variant, so proposedFix must be withheld`);
+    }
+    return;
+  }
+
+  if (bypassGate === 'executed' || bypassGate === 'reasoned') {
+    if (applicableAxes.size < MIN_BYPASS_AXES) {
+      errors.push(
+        `${label}: fixVerification.bypassMatrix requires at least ${MIN_BYPASS_AXES} distinct applicable axes (found ${applicableAxes.size})`
+      );
+    }
+    if (applicableCount < MIN_BYPASS_VARIANTS) {
+      errors.push(
+        `${label}: fixVerification.bypassMatrix requires at least ${MIN_BYPASS_VARIANTS} applicable variants (found ${applicableCount})`
+      );
+    }
+  }
+}
+
+function validateRedTest(finding: Record<string, unknown>, label: string, errors: string[]): void {
+  const redTest = finding.redTest;
+  if (redTest === undefined) return;
+  if (!isRecord(redTest)) {
+    errors.push(`${label}: redTest must be an object`);
+    return;
+  }
+  const allowedKeys = new Set(['path', 'preFixResult', 'postFixResult', 'note']);
+  for (const key of Object.keys(redTest)) {
+    if (!allowedKeys.has(key)) errors.push(`${label}: redTest has unknown key ${JSON.stringify(key)}`);
+  }
+  if (!isNonEmptyString(redTest.path)) {
+    errors.push(`${label}: redTest.path is required`);
+  }
+  if (!oneOf(RED_TEST_RESULTS, redTest.preFixResult)) {
+    errors.push(`${label}: redTest.preFixResult must be one of ${RED_TEST_RESULTS.join(', ')}`);
+  } else if (redTest.preFixResult !== 'failed') {
+    errors.push(`${label}: redTest.preFixResult must be failed (red test never failed before fix)`);
+  }
+  if (!oneOf(RED_TEST_RESULTS, redTest.postFixResult)) {
+    errors.push(`${label}: redTest.postFixResult must be one of ${RED_TEST_RESULTS.join(', ')}`);
+  }
+  if (redTest.note !== undefined && redTest.note !== null && typeof redTest.note !== 'string') {
+    errors.push(`${label}: redTest.note must be a string`);
   }
 }
 
@@ -269,6 +400,7 @@ function validateFinding(
   }
 
   validateFixVerification(finding, label, errors, reviewType);
+  validateRedTest(finding, label, errors);
 
   if (isLegacyFinding(finding)) return cvss;
 

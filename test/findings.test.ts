@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { FindingsValidationError, parseFindingsReport, resolveCompleteness } from '../core/findings.js';
+import { generateMarkdownReport } from '../core/generator.js';
 import { COMPLETENESS_NOT_RECORDED } from '../core/schema.js';
 
 const fullFinding = {
@@ -480,5 +481,157 @@ describe('parseFindingsReport CVSS vectors', () => {
     expect(first).not.toBe(parsedFinding);
     expect(first.cvssScore).toBe('9.3');
     expect(first.cvssVector).toBe(V93);
+  });
+});
+
+describe('redTest and bypassMatrix validation', () => {
+  const validMatrix = [
+    { axis: 'encoding-normalization', payloadRef: 'A05#url-encoded-sqli', expected: 'rejected', result: 'blocked', evidence: 'vitest passed' },
+    { axis: 'encoding-normalization', payloadRef: 'A05#double-encoded-sqli', expected: 'rejected', result: 'blocked', evidence: 'vitest passed' },
+    { axis: 'type-structure', payloadRef: 'A05#array-param', expected: 'rejected', result: 'blocked', evidence: 'vitest passed' },
+    { axis: 'parser-differential', payloadRef: 'A05#inline-comment', expected: 'rejected', result: 'blocked', evidence: 'vitest passed' },
+    { axis: 'boundary-length', payloadRef: 'A05#overlong-query', expected: 'rejected', result: 'blocked', evidence: 'vitest passed' },
+  ];
+
+  const validFixVerification = {
+    invariant: 'All query parameters are bound via prepared statements.',
+    gates: {
+      applicability: { status: 'executed', note: 'patch applied cleanly' },
+      securityClosure: { status: 'executed', note: 'red test passed post-fix' },
+      bypassReview: { status: 'executed', note: '5 variants across 4 axes blocked' },
+      preservedBehavior: { status: 'executed', note: 'search tests pass' },
+      repositoryChecks: { status: 'executed', note: 'npm test pass' },
+    },
+    bypassMatrix: validMatrix,
+  };
+
+  it('accepts complete redTest and bypassMatrix and renders them in Markdown (S1)', () => {
+    const finding = {
+      ...fullFinding,
+      confidence: 'high',
+      confidenceRationale: undefined,
+      proposedFix: 'db.query("SELECT * FROM items WHERE q = ?", [q])',
+      redTest: { path: 'tests/security/sqli.test.ts', preFixResult: 'failed', postFixResult: 'passed' },
+      fixVerification: {
+        ...validFixVerification,
+        bypassMatrix: [
+          ...validMatrix.map((entry, idx) => (idx === 0 ? { ...entry, executionStatus: 'executed' as const } : entry)),
+          {
+            axis: 'verb-route' as const,
+            payloadRef: 'A05#method-override',
+            expected: 'not applicable',
+            result: 'not_applicable' as const,
+            evidence: 'CLI command has no HTTP verb surface',
+            executionStatus: 'reasoned' as const,
+            reason: 'CLI-only entrypoint',
+          },
+        ],
+      },
+    };
+    const { report } = parseFindingsReport(JSON.stringify({ review_type: 'verify', findings: [finding] }));
+    const md = generateMarkdownReport(report);
+    expect(md).toContain('**Red Test:** `tests/security/sqli.test.ts` (pre-fix: failed, post-fix: passed)');
+    expect(md).toContain('**Bypass Matrix:**');
+    expect(md).toContain('encoding-normalization');
+    expect(md).toContain('executed');
+    expect(md).toContain('reasoned');
+    expect(md).toContain('CLI-only entrypoint');
+  });
+
+  it('rejects a redTest that never failed before the fix (S2)', () => {
+    const errors = errorsOf({
+      review_type: 'verify',
+      findings: [{ ...fullFinding, redTest: { path: 'tests/security/sqli.test.ts', preFixResult: 'passed', postFixResult: 'passed' } }],
+    });
+    expect(errors.some((e) => e.includes('redTest.preFixResult must be failed'))).toBe(true);
+  });
+
+  it('rejects bypassMatrix with fewer than 3 distinct axes or 5 variants (S3)', () => {
+    const tooFewAxes = errorsOf({
+      review_type: 'verify',
+      findings: [
+        {
+          ...fullFinding,
+          fixVerification: {
+            ...validFixVerification,
+            bypassMatrix: validMatrix.slice(0, 4).map((e) => ({ ...e, axis: 'encoding-normalization' })),
+          },
+        },
+      ],
+    });
+    expect(tooFewAxes.some((e) => e.includes('at least 3 distinct applicable axes'))).toBe(true);
+    expect(tooFewAxes.some((e) => e.includes('at least 5 applicable variants'))).toBe(true);
+  });
+
+  it('rejects exploited bypassMatrix variant unless bypassReview failed and proposedFix is withheld (S4)', () => {
+    const errors = errorsOf({
+      review_type: 'verify',
+      findings: [
+        {
+          ...fullFinding,
+          proposedFix: 'still-present',
+          fixVerification: {
+            ...validFixVerification,
+            bypassMatrix: [...validMatrix.slice(0, 4), { ...validMatrix[4], result: 'exploited' }],
+          },
+        },
+      ],
+    });
+    expect(errors.some((e) => e.includes('bypassReview must be failed'))).toBe(true);
+    expect(errors.some((e) => e.includes('proposedFix must be withheld'))).toBe(true);
+  });
+
+  it('requires reason for not_applicable axis and excludes it from applicable counts (S5)', () => {
+    const errors = errorsOf({
+      review_type: 'verify',
+      findings: [
+        {
+          ...fullFinding,
+          fixVerification: {
+            ...validFixVerification,
+            bypassMatrix: [
+              validMatrix[0],
+              validMatrix[1],
+              validMatrix[2],
+              { ...validMatrix[3], result: 'not_applicable' },
+              { ...validMatrix[4], axis: 'type-structure' },
+            ],
+          },
+        },
+      ],
+    });
+    expect(errors.some((e) => e.includes('reason is required when result is not_applicable'))).toBe(true);
+    expect(errors.some((e) => e.includes('at least 3 distinct applicable axes'))).toBe(true);
+    expect(errors.some((e) => e.includes('at least 5 applicable variants'))).toBe(true);
+  });
+
+  it('rejects executed bypassMatrix evidence outside verify/export review_type (S6)', () => {
+    const errors = errorsOf({
+      review_type: 'branch',
+      findings: [
+        {
+          ...fullFinding,
+          fixVerification: {
+            ...validFixVerification,
+            gates: {
+              ...validFixVerification.gates,
+              applicability: { status: 'reasoned', note: 'ok' },
+              securityClosure: { status: 'reasoned', note: 'ok' },
+              bypassReview: { status: 'reasoned', note: 'ok' },
+              preservedBehavior: { status: 'reasoned', note: 'ok' },
+              repositoryChecks: { status: 'reasoned', note: 'ok' },
+            },
+            bypassMatrix: validMatrix.map((e, idx) => (idx === 0 ? { ...e, executionStatus: 'executed' } : e)),
+          },
+        },
+      ],
+    });
+    expect(errors.some((e) => e.includes('only a verify or export report may record executed'))).toBe(true);
+  });
+
+  it('keeps legacy findings without redTest or bypassMatrix valid (S7)', () => {
+    const { report } = parseFindingsReport(JSON.stringify([legacyFinding]));
+    expect(report.findings).toHaveLength(1);
+    expect(report.findings[0].redTest).toBeUndefined();
   });
 });
