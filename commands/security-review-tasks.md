@@ -102,7 +102,7 @@ When the optimizer is disabled or unavailable, explicitly read the selected adap
 - Tests are written before risky implementation where appropriate
 - Task dependencies do not hide security work in later phases
 - Parallel tasks do not bypass security prerequisites
-- Negative tests, abuse cases, and hardening checks are included where needed
+- Negative tests, abuse cases, red-first exploit checks, and `security-verify` retest checkpoints are included where needed
 - Sensitive features have explicit security checkpoints
 - The task list preserves the intent of the Flash-Mem context and plan
 - Historical status is revalidated against the current tasks rather than treated as an automatic suppression

@@ -383,7 +383,14 @@ export function generateTasksMarkdown(findings: FindingItem[]): string {
     if (f.remediation) {
       md += `  - **Remediation:** ${inline(f.remediation)}\n`;
     }
-    md += `  - **Acceptance Criteria:** Verify vulnerability is resolved and test passes.\n\n`;
+    if (f.redTest) {
+      md += `  - **Red Test:** \`${inline(f.redTest.path)}\` (pre-fix: ${inline(f.redTest.preFixResult)}, post-fix: ${inline(f.redTest.postFixResult)})\n`;
+    }
+    md += `  - **Acceptance Criteria:** ${
+      f.redTest
+        ? `\`${inline(f.redTest.path)}\` red test passes and \`security-verify\` retest passed (>=3 bypass axes / >=5 variants).`
+        : 'Verify vulnerability is resolved, `security-verify` retest passed, and test passes.'
+    }\n\n`;
   });
 
   return md;
