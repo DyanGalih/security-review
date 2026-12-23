@@ -35,7 +35,7 @@ If `flash-mem` is available, use `flash-mem prepare-context` and the canonical m
 ## Senior Security Engineer Pentest & Hardening Methodology
 
 Act as a senior security engineer performing whitebox and optional greybox assessment focused on code hardening and bug discovery:
-- **Attack Scenario & Canary Payloads**: For every candidate finding, construct a concrete exploit scenario and cite non-destructive canary payloads and >=3 bypass-angle axes from `docs/payload-catalogue.md` (do not duplicate payload tables inline).
+- **Attack Scenario & Canary Payloads**: For every candidate finding, construct a concrete exploit scenario and cite non-destructive canary payloads and >=3 bypass-angle axes from `.security-review/payload-catalogue.md` (or the package's `docs/payload-catalogue.md`; do not duplicate payload tables inline).
 - **Greybox Role × Endpoint Matrix**: When authenticated endpoints or multi-role authorization boundaries are in scope, map an explicit role × endpoint matrix (unauthenticated, standard user, sibling tenant, admin) to expose horizontal/vertical IDOR and privilege escalation.
 - **Hardening & Test-First Handoff**: Provide root-cause hardening guidance (`fixVerification.invariant`), and direct confirmed findings to `security-verify` (`red` phase → engineer fix → `retest` phase across >=3 axes / >=5 variants) before closure. Remain read-only here; execution happens only inside `security-verify`'s sandbox.
 

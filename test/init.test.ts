@@ -251,4 +251,11 @@ describe('Security Review init command', () => {
     expect(fs.existsSync(newConfig)).toBe(true);
     expect(fs.readFileSync(newConfig, 'utf8')).toContain('custom_rule: true');
   });
+
+  it('should provision payload-catalogue.md under .security-review/', async () => {
+    await runInitCommand(tmpDir, { yes: true, agent: 'antigravity', commands: 'security-audit' });
+    const catalogueDest = path.join(tmpDir, '.security-review', 'payload-catalogue.md');
+    expect(fs.existsSync(catalogueDest)).toBe(true);
+    expect(fs.readFileSync(catalogueDest, 'utf8')).toContain('## A01:');
+  });
 });

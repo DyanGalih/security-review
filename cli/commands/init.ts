@@ -312,6 +312,17 @@ function provisionAdapters(pkgRoot: string, targetDir: string, overwrite: InitOp
   return installed;
 }
 
+function provisionPayloadCatalogue(pkgRoot: string, targetDir: string, overwrite: InitOptions['overwrite']): string[] {
+  const source = path.join(pkgRoot, 'docs', 'payload-catalogue.md');
+  if (!fs.existsSync(source)) return [];
+  const target = path.join(targetDir, '.security-review');
+  const destination = path.join(target, 'payload-catalogue.md');
+  if (fs.existsSync(destination) && overwrite !== 'replace') return [];
+  fs.mkdirSync(target, { recursive: true });
+  fs.copyFileSync(source, destination);
+  return [destination];
+}
+
 export async function runInitCommand(
   target: string = '.',
   options: InitOptions = {}
@@ -478,6 +489,7 @@ export async function runInitCommand(
   status('\n📄 Provisioning Project Governance Artifacts:');
   provisionConfigTemplate(pkgRoot, targetDir);
   installedFiles.push(...provisionAdapters(pkgRoot, targetDir, options.overwrite));
+  installedFiles.push(...provisionPayloadCatalogue(pkgRoot, targetDir, options.overwrite));
   appendAgentsMd(targetDir, selectedAgents);
 
   status('\n✅ Security Review initialization complete.\n');
