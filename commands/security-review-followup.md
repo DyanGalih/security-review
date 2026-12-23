@@ -213,9 +213,9 @@ Produce a structured Markdown follow-up plan with:
 
 Use this format for every item that should become a task or backlog entry:
 
-| Task ID | Title | Severity | Type | Source Finding | Depends On | Acceptance Criteria |
-| ------- | ----- | -------- | ---- | -------------- | ---------- | ------------------- |
-| TASK-SEC-001 | Example remediation task | High | Implement | SEC-001 | TASK-SEC-000 | Fix verified by test and review |
+| Task ID | Title | Severity | Type | Source Finding | Red Test | Depends On | Acceptance Criteria |
+| ------- | ----- | -------- | ---- | -------------- | -------- | ---------- | ------------------- |
+| TASK-SEC-001 | Example remediation task | High | Implement | SEC-001 | `tests/security/sec-001.test.ts` (pre-fix: failed) | TASK-SEC-000 | Red test passes and `security-verify` retest passed (>=3 bypass axes / >=5 variants) |
 
 For technical debt items, use `Type = Technical Debt` and include a revisit trigger in the description.
 For already covered items, include the existing task or PR reference so the backlog stays deduplicated.

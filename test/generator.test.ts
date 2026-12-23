@@ -515,4 +515,16 @@ describe('Fix Verification rendering', () => {
     const after = md.slice(md.indexOf('#### Fix Verification') + '#### Fix Verification'.length).split('\n').find((line) => /^#{1,6} /.test(line));
     expect(after).toBe('## 3. Coverage');
   });
+
+  it('includes redTest and security-verify retest acceptance check in generated TASK-SEC items (S13)', () => {
+    const tasksMd = generateTasksMarkdown([
+      fixFinding({
+        id: 'TASK-SEC-001',
+        title: 'Bind SQL parameters',
+        redTest: { path: 'tests/security/sqli.test.ts', preFixResult: 'failed', postFixResult: 'not_run' },
+      }),
+    ]);
+    expect(tasksMd).toContain('**Red Test:** `tests/security/sqli.test.ts` (pre-fix: failed, post-fix: not_run)');
+    expect(tasksMd).toContain('`tests/security/sqli.test.ts` red test passes and `security-verify` retest passed');
+  });
 });

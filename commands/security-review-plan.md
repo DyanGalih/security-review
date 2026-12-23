@@ -103,7 +103,7 @@ When the optimizer is disabled or unavailable, explicitly read the selected adap
 - Data flow, privacy, and minimization concerns are addressed
 - Dependency and platform choices do not create avoidable risk
 - Validation, logging, and error handling expectations are explicit
-- Secrets handling and deployment hardening are considered
+- Secrets handling, deployment hardening, and test-first (`red` → fix → `retest`) verification expectations are considered
 - Applicable ASVS, CWE, and threat-technique mappings are verified rather than guessed
 - Ecosystem-specific pitfalls are addressed where relevant
 - The plan can be implemented without introducing ambiguous security decisions later

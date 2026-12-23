@@ -152,8 +152,9 @@ When adding security tasks, keep them compatible with standard security task con
 - severity
 - category or OWASP mapping
 - location or source finding
+- red-test reference (`redTest.path`, when present)
 - description
-- acceptance criteria
+- acceptance criteria (require `security-verify` `retest` passed across >=3 bypass axes / >=5 variants before closure)
 - references or related artifacts
 
 If a finding is deferred instead of applied, record it as technical debt in the follow-up output but do not silently discard it.
