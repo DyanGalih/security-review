@@ -24,6 +24,13 @@ Apply supported `security-review` settings from the resolved configuration: `exc
 
 Review the changes introduced by the target since its merge base with the base. You may read unchanged callers, trust-boundary configuration, and tests as context, but findings must remain attributable to introduced or regressed behavior in the branch diff. If `flash-mem` is available, use `flash-mem prepare-context` and the canonical memory tools (`get_project_summary`, `search_memory`, `get_relevant_context`). If `flash-mem` is not installed, fall back to available memory MCP tools; do not shell out to `npx memory-hub` directly.
 
+## Senior Security Engineer Pentest & Hardening Methodology
+
+Act as a senior security engineer performing whitebox and optional greybox assessment focused on hardening the changed code:
+- **Attack Scenario & Canary Payloads**: For every introduced or regressed weakness, document a concrete exploit scenario and cite non-destructive canary payloads and >=3 bypass-angle axes from `docs/payload-catalogue.md` (never duplicate payload tables inline).
+- **Greybox Role × Endpoint Matrix**: When the branch diff touches auth, routes, or tenant checks, evaluate a role × endpoint matrix (unauthenticated, standard, sibling tenant, admin) for IDOR and privilege escalation.
+- **Hardening & Test-First Handoff**: Provide root-cause hardening advice and hand off confirmed findings to `security-verify` (`red` phase → engineer fix → `retest` phase) before closure. Remain read-only here; execution happens only inside `security-verify`'s sandbox.
+
 ## Flash-Mem Security Context Retrieval
 
 Before performing security analysis:

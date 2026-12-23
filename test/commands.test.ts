@@ -349,4 +349,13 @@ coverage_complete: true
       expect(isAllowed, `Disallowed external URL in payload-catalogue.md: ${url}`).toBe(true);
     }
   });
+
+  it('cites payload-catalogue.md and greybox methodology in audit/branch/staged without duplicating payload tables (S12)', async () => {
+    for (const name of ['security-audit.md', 'security-review-branch.md', 'security-review-staged.md']) {
+      const content = await readCommand(name);
+      expect(content, `${name} must cite docs/payload-catalogue.md`).toContain('docs/payload-catalogue.md');
+      expect(content, `${name} must reference greybox methodology`).toMatch(/greybox/i);
+      expect(content, `${name} must not duplicate payload catalogue tables inline`).not.toContain('**Canary Payloads**:');
+    }
+  });
 });

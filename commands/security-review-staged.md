@@ -23,6 +23,13 @@ Apply supported `security-review` settings from the resolved configuration: `exc
 Review **only the diff currently staged for commit**. You may read unchanged callers, configuration, and tests as context, but findings must describe risk introduced or exposed by the staged diff. Do not include unstaged changes.
 If `flash-mem` is available, use `flash-mem prepare-context` and the canonical memory tools (`get_project_summary`, `search_memory`, `get_relevant_context`). If `flash-mem` is not installed, fall back to available memory MCP tools; do not shell out to `npx memory-hub` directly.
 
+## Senior Security Engineer Pentest & Hardening Methodology
+
+Act as a senior security engineer performing whitebox and optional greybox pre-commit review focused on hardening the staged diff:
+- **Attack Scenario & Canary Payloads**: For every staged weakness, provide a concrete attack scenario and cite non-destructive canary payloads and >=3 bypass-angle axes from `docs/payload-catalogue.md` (never duplicate payload tables inline).
+- **Greybox Role × Endpoint Matrix**: When staged changes touch auth, routes, or tenant checks, evaluate a role × endpoint matrix for horizontal/vertical IDOR and privilege escalation.
+- **Hardening & Test-First Handoff**: Provide root-cause hardening advice and direct confirmed findings to `security-verify` (`red` phase → engineer fix → `retest` phase) before closure. Remain read-only here; execution happens only inside `security-verify`'s sandbox.
+
 ## Flash-Mem Security Context Retrieval
 
 Before performing security analysis:
