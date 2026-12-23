@@ -166,9 +166,9 @@ export function renderFixVerification(finding: FindingItem, heading: string): st
     md += `| ${gate} | ${cell(String(result?.status ?? NOT_RECORDED))} | ${cell(String(result?.note ?? NOT_RECORDED))} |\n`;
   }
   if (record.bypassMatrix && record.bypassMatrix.length > 0) {
-    md += `\n**Bypass Matrix:**\n\n| Axis | Payload | Expected | Result | Evidence |\n|---|---|---|---|---|\n`;
+    md += `\n**Bypass Matrix:**\n\n| Axis | Payload | Expected | Result | Execution | Evidence | Reason |\n|---|---|---|---|---|---|---|\n`;
     for (const entry of record.bypassMatrix) {
-      md += `| ${cell(entry.axis)} | ${cell(entry.payloadRef)} | ${cell(entry.expected)} | ${cell(entry.result)} | ${cell(entry.evidence)} |\n`;
+      md += `| ${cell(entry.axis)} | ${cell(entry.payloadRef)} | ${cell(entry.expected)} | ${cell(entry.result)} | ${cell(entry.executionStatus ?? NOT_RECORDED)} | ${cell(entry.evidence)} | ${cell(entry.reason ?? '-')} |\n`;
     }
   }
   return `${md}\n`;

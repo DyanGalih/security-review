@@ -512,13 +512,30 @@ describe('redTest and bypassMatrix validation', () => {
       confidenceRationale: undefined,
       proposedFix: 'db.query("SELECT * FROM items WHERE q = ?", [q])',
       redTest: { path: 'tests/security/sqli.test.ts', preFixResult: 'failed', postFixResult: 'passed' },
-      fixVerification: validFixVerification,
+      fixVerification: {
+        ...validFixVerification,
+        bypassMatrix: [
+          ...validMatrix.map((entry, idx) => (idx === 0 ? { ...entry, executionStatus: 'executed' as const } : entry)),
+          {
+            axis: 'verb-route' as const,
+            payloadRef: 'A05#method-override',
+            expected: 'not applicable',
+            result: 'not_applicable' as const,
+            evidence: 'CLI command has no HTTP verb surface',
+            executionStatus: 'reasoned' as const,
+            reason: 'CLI-only entrypoint',
+          },
+        ],
+      },
     };
     const { report } = parseFindingsReport(JSON.stringify({ review_type: 'verify', findings: [finding] }));
     const md = generateMarkdownReport(report);
     expect(md).toContain('**Red Test:** `tests/security/sqli.test.ts` (pre-fix: failed, post-fix: passed)');
     expect(md).toContain('**Bypass Matrix:**');
     expect(md).toContain('encoding-normalization');
+    expect(md).toContain('executed');
+    expect(md).toContain('reasoned');
+    expect(md).toContain('CLI-only entrypoint');
   });
 
   it('rejects a redTest that never failed before the fix (S2)', () => {
