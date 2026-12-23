@@ -367,4 +367,16 @@ coverage_complete: true
     expect(verify).toMatch(/Refuse any authenticated greybox run/i);
     expect(verify).toMatch(/If any control is unavailable, do not execute/i);
   });
+
+  it('cites payload-catalogue.md and greybox methodology in audit/branch/staged without duplicating payload tables (S12)', async () => {
+    for (const name of ['security-audit.md', 'security-review-branch.md', 'security-review-staged.md']) {
+      const content = await readCommand(name);
+      expect(content, `${name} must cite docs/payload-catalogue.md`).toContain('docs/payload-catalogue.md');
+      expect(content, `${name} must reference greybox methodology`).toMatch(/greybox/i);
+      expect(content, `${name} must not duplicate payload catalogue blocks`).not.toContain('**Canary Payloads**:');
+      expect(content, `${name} must not duplicate bypass-angle blocks`).not.toContain('**Bypass-Angle Axes**:');
+      expect(content, `${name} must not duplicate expected-safe blocks`).not.toContain('**Expected-Safe Assertion**:');
+      expect(content, `${name} must not duplicate OWASP catalogue headings`).not.toMatch(/^## A0[1-9]:|^## A10:/m);
+    }
+  });
 });
