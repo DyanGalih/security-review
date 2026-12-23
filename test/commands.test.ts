@@ -289,4 +289,64 @@ coverage_complete: true
       await rm(directory, { recursive: true, force: true });
     }
   });
+
+  it('covers all OWASP Top 10 2025 classes with canary payloads, >=3 bypass axes, and safe assertions (S10)', async () => {
+    const catalogue = await readFile(join(__dirname, '../docs/payload-catalogue.md'), 'utf8');
+    const categories = ['A01', 'A02', 'A03', 'A04', 'A05', 'A06', 'A07', 'A08', 'A09', 'A10'];
+    const axisNames = [
+      'encoding-normalization',
+      'type-structure',
+      'verb-route',
+      'principal-role',
+      'boundary-length',
+      'parser-differential',
+    ];
+
+    for (const cat of categories) {
+      const sectionRegex = new RegExp(`## ${cat}:[\\s\\S]*?(?=\\n## |$)`);
+      const match = catalogue.match(sectionRegex);
+      expect(match, `Missing section for ${cat}`).toBeTruthy();
+      const section = match![0];
+
+      const canaryMatch = section.match(/\*\*Canary Payloads\*\*:\s*([\s\S]*?)(?=\n-\s+\*\*Bypass-Angle Axes\*\*:|$)/);
+      expect(canaryMatch?.[1]?.trim().length ?? 0, `${cat} must have non-empty Canary Payloads`).toBeGreaterThan(0);
+
+      const axesMatch = section.match(/\*\*Bypass-Angle Axes\*\*:\s*([\s\S]*?)(?=\n-\s+\*\*Expected-Safe Assertion\*\*:|$)/);
+      const axesBlock = axesMatch?.[1] ?? '';
+      const presentAxes = axisNames.filter((axis) => axesBlock.includes(`\`${axis}\``));
+      expect(presentAxes.length, `${cat} must define at least 3 bypass-angle axes`).toBeGreaterThanOrEqual(3);
+
+      const assertionMatch = section.match(/\*\*Expected-Safe Assertion\*\*:\s*([\s\S]*)$/);
+      expect(assertionMatch?.[1]?.trim().length ?? 0, `${cat} must have non-empty Expected-Safe Assertion`).toBeGreaterThan(0);
+    }
+  });
+
+  it('forbids destructive tokens and non-placeholder external URLs in payload-catalogue.md (S11)', async () => {
+    const catalogue = await readFile(join(__dirname, '../docs/payload-catalogue.md'), 'utf8');
+    const destructivePatterns = [
+      /\bDROP\s+TABLE\b/i,
+      /\bTRUNCATE\s+TABLE\b/i,
+      /\bDELETE\s+FROM\b/i,
+      /\brm\s+(?:--?(?:recursive|force)\b|-[a-zA-Z]*[rf][a-zA-Z]*\b)/i,
+    ];
+    for (const pattern of destructivePatterns) {
+      expect(catalogue).not.toMatch(pattern);
+    }
+
+    const urlMatches = catalogue.match(/https?:\/\/[^\s)>`"']+/gi) ?? [];
+    const protoRelativeMatches = catalogue.match(/(?<![:\w/])\/\/[a-zA-Z0-9.-]+[^\s)>`"']*/g) ?? [];
+    const allDestinations = [...urlMatches, ...protoRelativeMatches.map((u) => `https:${u}`)];
+    for (const url of allDestinations) {
+      const host = new URL(url).hostname;
+      const isAllowed =
+        host === 'localhost' ||
+        host === '127.0.0.1' ||
+        host === '[::1]' ||
+        host.endsWith('.example') ||
+        host.endsWith('.invalid') ||
+        host === 'example.com' ||
+        host === 'example.org';
+      expect(isAllowed, `Disallowed external URL in payload-catalogue.md: ${url}`).toBe(true);
+    }
+  });
 });
